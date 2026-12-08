@@ -32,7 +32,8 @@ test('从真人原话里挑一句，用她自己的口吻，不提后台', () =>
   const due = recallDue({}, NOW, TZ, local)
   assert.ok(due)
   assert.equal(due.id, 'a')
-  assert.match(due.text, /忽然想起哥哥说过：我最喜欢你安静地待着/)
+  // 原话加引号：他说的「我」不能裸着出现，否则会被读成她自己说的。
+  assert.match(due.text, /忽然想起\{\{partner\}\}说过「我最喜欢你安静地待着」/)
   for (const word of ['记忆库', '系统', '推送', 'facts']) assert.equal(due.text.includes(word), false)
 })
 
