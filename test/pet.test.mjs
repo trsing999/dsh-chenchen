@@ -45,8 +45,11 @@ process.env.DSH_HOME = SANDBOX
 const CONF = realConfig ? { petAssets: realConfig } : {}
 
 const petMod = await import('../lib/pet.js')
-const { ALIASES, act, animNames, candidatePorts, endpoint, looksLikeWrap, matchAnim, stripJsonComments, startActivity } = petMod
+const { ALIASES, act, animNames, candidatePorts, endpoint, looksLikeWrap, matchAnim, stepName, stripJsonComments, startActivity } = petMod
 const { ACTIVITIES } = petMod.__test__
+
+/** 一段活动里所有候选名摊平，方便断言「有没有混进睡觉那套」。 */
+const flat = (steps) => steps.flatMap((s) => s.names || (s.name ? [s.name] : []))
 
 test('动作清单读得到，且和菜单里点得到的一致', () => {
   const names = animNames(CONF)
@@ -121,13 +124,38 @@ test('没有的那种活动直接拒绝，不会装作安排上了', () => {
 test('收工是单独一段，不是睡觉——她收手时不该说「我睡啦」', () => {
   assert.ok(ACTIVITIES.wrap, 'wrap 得在活动表里')
   assert.equal(ACTIVITIES.wrap.label, '收工')
-  const names = ACTIVITIES.wrap.steps.map((s) => s.name)
+  const names = flat(ACTIVITIES.wrap.steps)
   assert.equal(names.includes('睡觉-开始'), false, '收工不许用睡觉那套动画')
-  assert.equal(names.at(-1), 'idle', '演完回待机，人还醒着')
+  assert.equal(names.includes('sleep'), false, '英文那套的 sleep 也不许用')
+  assert.ok(names.includes('stand'), '演完回站好待机，人还醒着')
   for (const w of ['收工', '歇一会儿', '歇会', '歇一下', '告一段落', '不折腾了']) {
     assert.equal(looksLikeWrap(w), true, `${w} 该认成收工`)
   }
   for (const w of ['跳舞', '收红包', '散步', '睡啦']) {
     assert.equal(looksLikeWrap(w), false, `${w} 不该认成收工`)
   }
+})
+
+// 桌宠身上那套动作换过好几回：素材包是 109 个中文名，现在跑着的 2D 身体只有 37 个英文名。
+// 编排里写死名字的话，换一套就整段白演（2026-12-08：'idle' 还被按字配成了 'surprised'）。
+test('两套身体：每段活动的每一步都落得下，且不会配到不相干的动作', () => {
+  const chinese = animNames(CONF) // 素材包那套
+  const english = ['stand', 'jump', 'hop', 'look', 'turn', 'nod', 'shake', 'spin', 'sit', 'sleep', 'dizzy',
+    'walk', 'run', 'wave', 'bow', 'shiver', 'flap', 'dance', 'neutral', 'happy', 'wink', 'love', 'shy',
+    'surprised', 'angry', 'sad', 'sleepy', 'thinking', 'smug', 'pout', 'worried', 'determined', 'flustered',
+    'scared', 'excited', 'cry', 'confused']
+  for (const [kind, plan] of Object.entries(ACTIVITIES)) {
+    for (const step of plan.steps) {
+      if (step.go) continue
+      const cn = stepName(step, chinese)
+      const en = stepName(step, english)
+      assert.ok(cn, `${kind} 在中文那套上没落下：${JSON.stringify(step.names)}`)
+      assert.ok(en, `${kind} 在英文那套上没落下：${JSON.stringify(step.names)}`)
+      assert.notEqual(en, 'surprised', `${kind} 落在了震惊脸上：${JSON.stringify(step.names)}`)
+      assert.notEqual(en, 'cry', `${kind} 落在了哭脸上：${JSON.stringify(step.names)}`)
+    }
+  }
+  // 英文名不再走按字母重合那条兜底
+  assert.equal(matchAnim('idle', english), null)
+  assert.equal(matchAnim('stretch', english), null)
 })
