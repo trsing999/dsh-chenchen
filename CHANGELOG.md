@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 0.3.1 — 2026-12-08
+
+- **脚本只剩一套**：唯一运行目录改为 `default-workspace/tools`（`chenchen.json` 的 `toolsDir`）。
+  插件自带的第二份 `.py` 整体挪进 `tools/_归档-已统一到工作区-20261208/`，不再参与运行；
+  `lib/tools.js` 里四处 `../../tools/xxx.py` 改成直接脚本名，`roomview.js` 找 `bili_engage.py`
+  也改从 `toolsDir` 取。搬过去的脚本把 `chess_her` / `reach_out` 的共享目录改成「同目录优先」。
+- **报纸删掉**：`paper` 工具、`报纸.py`、`CUT` 与别的世界白名单里的条目、README 行全部移除。
+  她本来就不怎么翻，留着只是多一个会坏的入口。
+
 ## 0.3.0 — 2026-12-08
 
 审计后的一整轮修（八个真问题，测试从 134 加到 143）：
@@ -14,7 +23,7 @@
 - **写接口鉴权补上**：`crossSite()` 原来只认「是不是 127.0.0.1」，同一台机器上别的端口也算自己人。
   现在按请求实际打进来的端口认面板；重开 / 放回 / 删存档 / 抽屉删除 / 改人设 / 改名 / 写本子 /
   工具柜这些真会改东西的口子，不是面板发的就要求带 `x-dsh-world-token`。
-- **抓取不再被系统代理坑**：`dream.py` `now_playing.py` `报纸.py` 先直连、失败再退系统代理。
+- **抓取不再被系统代理坑**：`dream.py` `now_playing.py` 先直连、失败再退系统代理。
 - **资源有上限**：`voice_set.py` 的试听 wav 只留最新 5 份；QQ 发件队列超过两千行先砍最老的。
 - `.gitignore` 补 `__pycache__` / `*.bak-*` / `tools/旧局-微信QQ/` / `*.log`；
   `cordis.patch.yml` 摘掉早就搬空、只留个名字的 `dsh-world`；README 工具数改回真实口径（31 个）。
