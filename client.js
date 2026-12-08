@@ -416,6 +416,39 @@ window.__ModuleLoader__.load({
 .cc-m-letter{border-left:2px solid var(--cc-accent);padding:6px 0 6px 9px;margin-bottom:8px;font-size:11px;line-height:1.6;color:var(--cc-ink2)}
 .cc-m-letter b{color:#eaf0fb;font-weight:600}
 
+/* ---- 长势：本子页顶上那一块（2026-12-08 从独立页面搬进面板，不新开一栏） ---- */
+.cc-tree-btn{flex:none;height:32px;padding:0 12px;cursor:pointer;border:1px solid var(--cc-line);
+  border-radius:9px;background:var(--cc-bg2);color:var(--cc-ink2);font:inherit;font-size:12px}
+.cc-tree-btn:hover{border-color:var(--cc-line2);color:var(--cc-ink)}
+.cc-tree-btn.on{border-color:var(--cc-accent);color:#eaf0ff;background:rgba(111,141,255,.12)}
+.cc-tree-btn:focus-visible{outline:2px solid var(--cc-accent);outline-offset:1px}
+.cc-tree{flex:none;max-height:min(320px,46vh);overflow-y:auto;overflow-x:hidden;padding:12px 20px 14px;
+  border-bottom:1px solid var(--cc-line);background:linear-gradient(180deg,rgba(255,255,255,.014),transparent)}
+.cc-t-wrap{min-width:0}
+.cc-t-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.cc-t-head b{font-size:18px;font-weight:600;color:#e6ecf7;letter-spacing:-.01em}
+.cc-t-head span{font-family:var(--cc-mono);font-size:11px;color:var(--cc-ink3)}
+.cc-t-grow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;
+  padding:8px 10px;border:1px solid var(--cc-line);border-radius:10px;background:var(--cc-bg2)}
+.cc-t-grow>b{font-size:10.5px;font-weight:500;letter-spacing:.06em;color:var(--cc-ink3);margin-right:2px}
+.cc-t-chip{display:inline-flex;align-items:center;gap:6px;height:21px;padding:0 8px;border-radius:6px;
+  border:1px solid var(--cc-line);background:var(--cc-bg3);font-size:11.5px;color:var(--cc-ink)}
+.cc-t-chip i{font-family:var(--cc-mono);font-style:normal;font-size:10px;color:var(--cc-ink3)}
+.cc-t-chip.live{border-color:rgba(91,224,138,.42);color:#d8f7e4}
+.cc-t-rows{display:flex;flex-direction:column;gap:1px}
+.cc-t-row{display:flex;align-items:center;gap:7px;height:23px;border-radius:6px;padding-right:6px;font-size:12px}
+.cc-t-row:hover{background:var(--cc-bg2)}
+.cc-t-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--cc-ink2)}
+.cc-t-row.dir .cc-t-name{color:#e6ecf7}
+.cc-t-row.log .cc-t-name{color:var(--cc-ink3)}
+.cc-t-bar{flex:0 0 auto;height:4px;border-radius:2px;background:var(--cc-accent);opacity:.5}
+.cc-t-row.dir .cc-t-bar{opacity:.75}
+.cc-t-meta{margin-left:auto;flex:0 0 auto;font-family:var(--cc-mono);font-size:10px;color:var(--cc-ink3);white-space:nowrap}
+.cc-t-live{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:#5be08a;
+  animation:cc-t-pulse 1.5s ease-in-out infinite}
+@keyframes cc-t-pulse{0%,100%{box-shadow:0 0 0 0 rgba(91,224,138,.55)}50%{box-shadow:0 0 0 4px rgba(91,224,138,0)}}
+.cc-t-foot{margin:14px 0 0;font-size:10.5px;line-height:1.7;color:var(--cc-ink3)}
+
 /* ---- 重开页 ---- */
 .cc-world{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:16px 24px 40px}
 .cc-w-wrap{max-width:780px}
@@ -774,6 +807,7 @@ window.__ModuleLoader__.load({
   .cc-head{height:50px;padding:0 10px 0 14px;gap:8px}
   .cc-title>span{display:none}
   .cc-bar{padding:9px 12px}
+  .cc-tree{padding:10px 12px 12px;max-height:44vh}
   .cc-body{grid-template-columns:1fr;grid-template-rows:minmax(0,38%) minmax(0,1fr)}
   .cc-list{border-right:0;border-bottom:1px solid var(--cc-line)}
   .cc-main{padding:16px 14px 32px}
@@ -1100,6 +1134,12 @@ window.__ModuleLoader__.load({
         return await postJson(conn.base, '/api/requests/decide', { id, decision }, 30000)
       }
 
+      /** 长势：房间有多少字、哪儿还在长。只读一遍，不碰她一个字。 */
+      async function getTree() {
+        const conn = await connect(false)
+        return await getJson(conn.base, '/api/tree', 15000)
+      }
+
       /** 系统推送：读清单 / 存（回顾时间 + 自定义推送）。 */
       async function getPush() {
         const conn = await connect(false)
@@ -1197,7 +1237,7 @@ window.__ModuleLoader__.load({
         getPersona, savePersona, getWorld, resetWorld, restoreArchive, deleteArchive, dayOf, base,
         listDiary, readDiary, getMood, getGraph, getAlbum, getChat, setChat, getBili, biliAction, getDrawer, readDrawer, saveDrawer, deleteDrawer, getIdentity, saveIdentity, saveIdentityPush, getName, saveName,
         getRequests, decideRequest, getPush, savePush, getRoutine, saveRoutine, getPlan, savePlan, getAlarm, saveAlarm, getToolkit, saveToolkit,
-        getMulti, multiAction,
+        getMulti, multiAction, getTree,
       }
     })
 
@@ -1615,7 +1655,10 @@ window.__ModuleLoader__.load({
   <div class="cc-bar">
     <div class="cc-sel"><select id="cc-type" aria-label="类型"></select></div>
     <input class="cc-q" id="cc-q" type="search" placeholder="搜正文、文件名…" aria-label="搜索本子" autocomplete="off" spellcheck="false">
+    <button class="cc-tree-btn" id="cc-tree-btn" type="button" aria-expanded="false"
+            title="她把房间长成什么样了：多少字、哪儿还在写">长势</button>
   </div>
+  <div class="cc-tree" id="cc-tree" hidden></div>
   <div class="cc-body">
     <div class="cc-list" id="cc-list"></div>
     <div class="cc-main" id="cc-main"><div class="cc-hint">读本子…</div></div>
@@ -1655,6 +1698,8 @@ window.__ModuleLoader__.load({
         const multiEl = $('cc-multi')
         const worldEl = $('cc-world')
         const diaryEl = $('cc-diary')
+        const treeEl = $('cc-tree')
+        const treeBtn = $('cc-tree-btn')
         const moodEl = $('cc-mood')
         const netEl = $('cc-net')
         const albumEl = $('cc-album')
@@ -1669,6 +1714,9 @@ window.__ModuleLoader__.load({
         const toolkitEl = $('cc-toolkit')
 
         let pushData = null
+        let treeData = null
+        let treeTimer = 0
+        let treeOpen = false
         let routineData = null
         let planData = null
         let alarmData = null
@@ -1961,6 +2009,10 @@ window.__ModuleLoader__.load({
           multiEl.hidden = tab !== 'multi'
           worldEl.hidden = tab !== 'world'
           diaryEl.hidden = tab !== 'diary'
+          // 「长势」不是单独一栏，是本子页里的一块：切走就收起、也不再轮询。
+          treeEl.hidden = !(notes && treeOpen)
+          if (treeTimer) { clearTimeout(treeTimer); treeTimer = 0 }
+          if (notes && treeOpen) { loadTree(false); treeTick() }
           moodEl.hidden = tab !== 'mood'
           netEl.hidden = tab !== 'net'
           albumEl.hidden = tab !== 'album'
@@ -1994,6 +2046,100 @@ window.__ModuleLoader__.load({
         /* ---- 系统推送：固定回顾时间 + 自定义推送，可增删改 ---- */
         function pushId() {
           return 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')
+        }
+
+        /** 长势：本子页顶上那一块，展开着就每 20 秒自己数一遍——她可能正在写。 */
+        function treeTick() {
+          treeTimer = setTimeout(() => {
+            treeTimer = 0
+            if (!treeOpen || tab !== 'notes' || treeEl.hidden) return
+            loadTree(true)
+            treeTick()
+          }, 20000)
+        }
+
+        /** 展开 / 收起那块「长势」。默认收起，不打扰读本子。 */
+        function setTreeOpen(open) {
+          treeOpen = Boolean(open)
+          treeEl.hidden = !(treeOpen && tab === 'notes')
+          if (treeBtn) {
+            treeBtn.className = 'cc-tree-btn' + (treeOpen ? ' on' : '')
+            treeBtn.setAttribute('aria-expanded', treeOpen ? 'true' : 'false')
+          }
+          if (treeTimer) { clearTimeout(treeTimer); treeTimer = 0 }
+          if (treeOpen && tab === 'notes') { loadTree(false); treeTick() }
+        }
+
+        function treeAgo(ms) {
+          if (!ms) return ''
+          const mins = Math.round(Math.max(0, Date.now() - ms) / 60000)
+          if (mins < 1) return '刚刚'
+          if (mins < 60) return mins + ' 分钟前'
+          const hours = Math.floor(mins / 60)
+          if (hours < 24) return hours + ' 小时前'
+          const days = Math.floor(hours / 24)
+          if (days < 30) return days + ' 天前'
+          return Math.floor(days / 30) + ' 个月前'
+        }
+
+        function treeChars(n) {
+          const v = Number(n) || 0
+          return v >= 10000 ? (v / 10000).toFixed(1) + ' 万' : String(v)
+        }
+
+        async function loadTree(force) {
+          if (treeData && !force) { renderTree(); return }
+          if (!treeData) treeEl.innerHTML = '<div class="cc-hint">数屋子…</div>'
+          try {
+            treeData = await api.getTree()
+            renderTree()
+          } catch (error) {
+            if (treeData) return // 已经有数了就别把页面换成报错，下一次轮询再试
+            treeEl.innerHTML = '<div class="cc-hint"><b>数不出来</b><span class="cc-mono">'
+              + esc(error && error.message ? error.message : '读不到房间') + '</span>'
+              + '<button class="cc-retry" type="button" id="cc-tree-retry">再试一次</button></div>'
+            const retry = $('cc-tree-retry')
+            if (retry) retry.addEventListener('click', () => loadTree(true))
+          }
+        }
+
+        function renderTree() {
+          if (!treeData) return
+          const rows = Array.isArray(treeData.rows) ? treeData.rows : []
+          const max = Math.max(1, ...rows.map((r) => Number(r.chars) || 0))
+          const chips = (treeData.growing || []).map((g) => {
+            const name = String(g.rel || '').split('/').pop()
+            return '<span class="cc-t-chip' + (g.writing ? ' live' : '') + '" title="' + esc(g.rel) + '">'
+              + esc(name) + '<i>' + esc(treeAgo(g.mtime)) + '</i></span>'
+          }).join('')
+          const list = rows.length
+            ? rows.map((r) => {
+              const chars = Number(r.chars) || 0
+              const pad = 8 + (Number(r.depth) || 0) * 14
+              const bar = chars ? Math.max(2, Math.round((chars / max) * 54)) : 0
+              return '<div class="cc-t-row' + (r.dir ? ' dir' : '') + (r.log ? ' log' : '') + '"'
+                + ' style="padding-left:' + pad + 'px" title="' + esc(String(r.rel || '')) + '">'
+                + (r.writing ? '<i class="cc-t-live" title="正在写"></i>' : '')
+                + '<span class="cc-t-name">' + esc(String(r.name || '')) + (r.dir ? '/' : '') + '</span>'
+                + (bar ? '<span class="cc-t-bar" style="width:' + bar + 'px"></span>' : '')
+                + '<span class="cc-t-meta">' + (chars ? treeChars(chars) + ' 字' : '')
+                + (r.imgs ? (chars ? ' · ' : '') + r.imgs + ' 图' : '')
+                + (r.mtime ? ' · ' + esc(treeAgo(r.mtime)) : '') + '</span>'
+                + '</div>'
+            }).join('')
+            : '<div class="cc-hint">房间里还没有字。</div>'
+          treeEl.innerHTML = '<div class="cc-t-wrap">'
+            + '<div class="cc-t-head"><b>' + esc(treeChars(treeData.chars)) + '</b> 字'
+            + '<span>' + (treeData.pages || 0) + ' 页</span>'
+            + '<span>' + (treeData.imgs || 0) + ' 图</span>'
+            + (treeData.lastAt ? '<span>最后落笔 ' + esc(treeAgo(treeData.lastAt)) + '</span>' : '')
+            + '</div>'
+            + (chips ? '<div class="cc-t-grow"><b>还在长</b>' + chips + '</div>' : '')
+            + '<div class="cc-t-rows">' + list + '</div>'
+            + '<p class="cc-t-foot">只数不改：这儿是读数，她的字一个都没动过。'
+            + (treeData.truncated ? '（行太多，只画了前 ' + rows.length + ' 行）' : '')
+            + '　·　每 20 秒自己数一遍</p>'
+            + '</div>'
         }
 
         async function loadPush(force) {
@@ -4874,6 +5020,7 @@ window.__ModuleLoader__.load({
         $('cc-tab-toolkit').addEventListener('click', () => setTab('toolkit'))
         $('cc-tab-multi').addEventListener('click', () => setTab('multi'))
         $('cc-tab-world').addEventListener('click', () => setTab('world'))
+        if (treeBtn) treeBtn.addEventListener('click', () => setTreeOpen(!treeOpen))
         $('cc-close').addEventListener('click', () => close())
 
         /* 正文区的按钮是每次重绘出来的，统一在 mainEl 上代理。 */
@@ -4934,6 +5081,8 @@ window.__ModuleLoader__.load({
         function close() {
           if (mask.hidden) return
           mask.hidden = true
+          // 关上面板就别再数屋子了：每 20 秒读一遍房间，没人看着是白费
+          if (treeTimer) { clearTimeout(treeTimer); treeTimer = 0 }
           doc.body.style.overflow = bodyOverflow || ''
           btn.focus({ preventScroll: true })
         }
