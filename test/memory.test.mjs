@@ -9,6 +9,7 @@ process.env.DSH_HOME = HOME
 
 const {
   plainText, isNoise, extractFacts, writeMemory, installMemoryCapture, memoryRoot, memoryStatePath,
+  isSelfThought,
 } = await import('../lib/memory.js')
 
 const ROOT = memoryRoot()
@@ -95,7 +96,10 @@ test('只听她的世界的真人消息，助手会话与系统注入都不记',
   const herSession = { id: 'home-1', header: { cwd: herRoom } }
   const otherSession = { id: 'desk-2', header: { cwd: join(HOME, 'other') } }
   // 宿主的真实形状：正文在 data.content，来源在 data.source.kind
-  const msg = (text, kind = 'user') => ({ type: 'user/message', data: { source: { kind }, content: [{ type: 'text', text }] } })
+  const msg = (text, kind = 'user', ownThought = false) => ({
+    type: 'user/message',
+    data: { source: { kind, ...(ownThought ? { ownThought: true } : {}) }, content: [{ type: 'text', text }] },
+  })
   const mood = msg('【我的心情值】开心 6 · 兴奋 7', 'dsh-world-mood')
   const timeCtx = msg('Time sampled while preparing turn 1', 'time-context')
 
@@ -103,15 +107,21 @@ test('只听她的世界的真人消息，助手会话与系统注入都不记',
   listener(herSession, mood)
   listener(herSession, timeCtx)
   listener(herSession, msg('我最喜欢你等我说完'))
-  listener(herSession, msg('（我眼睛有点干，揉了一下。）', 'chenchen-wake'))
+  // 她自己冒出来的念头：source 上有记号 / 正文带【我的时间】头——都不是谁在说话
+  listener(herSession, msg('（我眼睛有点干，揉了一下。）', 'chenchen-wake', true))
+  listener(herSession, msg('【我的时间】我正把这一页抄到本子上，手还没停呢。', 'chenchen-wake'))
+  // 面板/QQ 转达的真话：同样走 chenchen-wake，但不带记号
+  listener(herSession, msg('你今天早点睡', 'chenchen-wake'))
   await new Promise((resolve) => setTimeout(resolve, 2700))
   const files = readdirSync(join(ROOT, 'episodes')).filter((f) => f.includes('home-1'))
   assert.equal(files.length > 0, true)
   const ep = join(ROOT, 'episodes', files[0])
   const text = readFileSync(ep, 'utf8')
   assert.equal(text.includes('我最喜欢你等我说完'), true)
-  // 面板/QQ/唤醒递进来的那句也算她听到的原话
-  assert.equal(text.includes('我眼睛有点干'), true)
+  // 面板/QQ 转达的那句算她听到的原话；她自己的念头、体感一概不算
+  assert.equal(text.includes('你今天早点睡'), true)
+  assert.equal(text.includes('我眼睛有点干'), false)
+  assert.equal(text.includes('抄到本子上'), false)
   assert.equal(text.includes('别的世界'), false)
   assert.equal(text.includes('心情值'), false)
   assert.equal(text.includes('Time sampled'), false)
@@ -127,4 +137,11 @@ test('同一天再来一批只往后补，不把上午的话冲掉', () => {
   assert.equal(ep.includes('有窗的屋子'), true)
   assert.equal(ep.includes('十点睡'), true)
   reset()
+})
+
+test('认出她自己的念头：source 记号与【我的时间】头', () => {
+  assert.equal(isSelfThought('【我的时间】我正把这一页抄到本子上'), true)
+  assert.equal(isSelfThought('  【我的时间】\n手还没停呢'), true)
+  assert.equal(isSelfThought('你今天早点睡'), false)
+  assert.equal(isSelfThought(''), false)
 })
