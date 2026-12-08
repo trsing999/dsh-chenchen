@@ -2044,7 +2044,9 @@ window.__ModuleLoader__.load({
           const rv = document.createElement('div')
           rv.className = 'cc-push-review'
           rv.innerHTML = '<label>每日回顾时间 <input type="text" id="cc-push-reviewtime" value="' + review + '" placeholder="23:00，可写多个如 12:00,23:00" maxlength="120"></label>'
-            + '<div class="cc-hint">下一次回顾：' + nextAt + '（' + esc(pushData.timeZone || '') + '）</div>'
+            + '<div class="cc-hint">下一次回顾：' + nextAt + '（' + esc(pushData.timeZone || '') + '）'
+            + (pushData.reviewPending ? ' — 这次是早先按旧钟点排下的，改成新时间后要点「保存」才会重排' : '')
+            + '</div>'
           pushEl.appendChild(rv)
 
           const th = document.createElement('div')
