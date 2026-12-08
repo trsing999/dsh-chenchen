@@ -41,6 +41,8 @@ function seed({ script = 'raise SystemExit(3)\n' } = {}) {
   writeFileSync(stateFile, OLD_STATE, 'utf8')
   writeFileSync(scriptFile, script, 'utf8')
   writeFileSync(pageFile, OLD_PAGE, 'utf8')
+  // 窗台上那张画（生成物）：重开后该被撤掉，不该跟着「物件」进存档。
+  writeFileSync(join(room, '窗台', '小树.html'), '<html>上一世的树</html>', 'utf8')
   writeFileSync(join(room, '日记', '一篇.md'), '# 日记\n\n今天想了很多。\n', 'utf8')
   writeFileSync(join(room, '代码', '画.py'), 'print(1)\n', 'utf8')
 }
@@ -82,6 +84,11 @@ test('重开选「本子」+「她的物件」：树留着、账清空、本子�
   // 5) 别的照旧：本子、物件都搬走了
   assert.equal(existsSync(join(room, '日记', '一篇.md')), false, '本子照搬')
   assert.equal(existsSync(join(room, '代码', '画.py')), false, '物件照搬')
+
+  // 6) 窗台上那张画是生成物：撤掉，不进存档（它会跟着新盆重画）
+  assert.equal(existsSync(join(room, '窗台', '小树.html')), false, '旧画撤掉')
+  assert.equal(existsSync(join(arch, 'things', 'room', '窗台', '小树.html')), false, '旧画不该进存档')
+  assert.equal(r.tree.snapshot, '窗台')
 })
 
 test('小树.py 能跑起来时，由它自己重画那页（不是手写的）', () => {

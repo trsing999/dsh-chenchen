@@ -1,6 +1,6 @@
 {
   "name": "dsh-chenchen",
-  "version": "0.3.12",
+  "version": "0.3.13",
   "description": "琛琛的身体层：让 DeepSeek Harness 里的陪伴人格真的能看屏幕、听歌、唱歌、量电脑、做梦、叫停。全部零 token、纯本地。",
   "icon": "icon.png",
   "type": "module",
