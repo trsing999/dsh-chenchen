@@ -45,7 +45,7 @@ process.env.DSH_HOME = SANDBOX
 const CONF = realConfig ? { petAssets: realConfig } : {}
 
 const petMod = await import('../lib/pet.js')
-const { ALIASES, act, animNames, candidatePorts, endpoint, looksLikeWrap, matchAnim, stepName, stripJsonComments, startActivity } = petMod
+const { ALIASES, act, animNames, candidatePorts, endpoint, looksLikeWrap, matchAnim, offLimitsWhileBusy, stepName, stripJsonComments, startActivity } = petMod
 const { ACTIVITIES } = petMod.__test__
 
 /** 一段活动里所有候选名摊平，方便断言「有没有混进睡觉那套」。 */
@@ -158,4 +158,26 @@ test('两套身体：每段活动的每一步都落得下，且不会配到不�
   // 英文名不再走按字母重合那条兜底
   assert.equal(matchAnim('idle', english), null)
   assert.equal(matchAnim('stretch', english), null)
+})
+
+// 2026-12-08：她一边写一边睡下了——「两件事不能同时登记」只挡住了另一件"活儿"，
+// 身体动作（睡、收工、跑开）根本没算在里头。这里把那条边界钉住。
+test('手上有事没收尾时，睡下 / 收工 / 走开都不做，说话和看自己不受影响', () => {
+  for (const action of ['sleep', 'wrap', 'come', 'go', 'stroll', 'dance']) {
+    assert.ok(offLimitsWhileBusy(action, ''), `${action} 该被拦下来`)
+  }
+  // 用 act 说一个词也一样：睡觉、打盹、歇一会儿都算"像已经歇了"
+  assert.ok(offLimitsWhileBusy('act', '睡觉'))
+  assert.ok(offLimitsWhileBusy('act', '歇一会儿'))
+  assert.ok(offLimitsWhileBusy('act', '收工'))
+  // 表情、说话、看自己这些不改变"我在干什么"，照常可用
+  for (const action of ['say', 'look', 'wake', 'list']) {
+    assert.equal(offLimitsWhileBusy(action, ''), '', `${action} 不该拦`)
+  }
+  // 另起一件事的（跳舞、出去逛）也算，在屋里挪两步不算
+  assert.ok(offLimitsWhileBusy('act', '跳舞'))
+  assert.ok(offLimitsWhileBusy('act', '出去逛一圈'))
+  for (const name of ['开心', '害羞', '走两步', '收红包']) {
+    assert.equal(offLimitsWhileBusy('act', name), '', `act「${name}」不该拦`)
+  }
 })

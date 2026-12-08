@@ -281,6 +281,10 @@ window.__ModuleLoader__.load({
 .cc-push-thoughts textarea{width:100%;min-height:132px;padding:9px 11px;border:1px solid var(--cc-line);
   border-radius:8px;background:var(--cc-bg);color:#cbd4e3;font-size:12px;line-height:1.7;resize:vertical;outline:none}
 .cc-push-thoughts textarea:focus{border-color:rgba(111,141,255,.5)}
+.cc-push-thoughts input[type=text]{width:100%;box-sizing:border-box;padding:8px 11px;border:1px solid var(--cc-line);
+  border-radius:8px;background:var(--cc-bg);color:#cbd4e3;font-family:var(--cc-mono);font-size:12px;outline:none}
+.cc-push-thoughts input[type=text]:focus{border-color:rgba(111,141,255,.5)}
+.cc-push-thoughts .cc-sub{display:block;font-size:12px;color:var(--cc-ink2);margin:10px 0 8px}
 .cc-push-thoughts .cc-hint{margin-top:6px}
 .cc-push-list{max-width:780px;display:flex;flex-direction:column;gap:10px}
 .cc-push-row{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;
@@ -2053,6 +2057,41 @@ window.__ModuleLoader__.load({
             + '<button type="button" class="cc-a" id="cc-push-thoughts-reset">用内置念头</button>'
           pushEl.appendChild(th)
 
+          // 静默时段（作息里那段）单独一套：半夜醒来、做梦、翻个身。
+          // 白天那些念头的前提是"醒着在屋里"，夜里递过去跟现场对不上。
+          const night = Array.isArray(pushData.nightThoughts) ? pushData.nightThoughts : []
+          const nth = document.createElement('div')
+          nth.className = 'cc-push-thoughts'
+          nth.innerHTML = '<label>静默时段里她自己的念头（夜里那套，一行一句）</label>'
+            + '<textarea id="cc-push-night" rows="5" style="min-height:104px" spellcheck="false" placeholder="（……）">'
+            + esc(night.join('\n')) + '</textarea>'
+            + '<div class="cc-hint">作息里那段静默时间不再整段哑着：这一套只说她半夜醒来、做了个梦、翻个身时的那点事。'
+            + '一夜最多两次，刚躺下和快起床时不发。别写钟点（作息一改就对不上），也别写白天的事。'
+            + '清空自动用内置那几条。</div>'
+            + '<button type="button" class="cc-a" id="cc-push-night-reset">用内置夜里那套</button>'
+          pushEl.appendChild(nth)
+
+          // 疲劳时段：一天里她本来就没精神的那几段，段内只说困；手上还有活就说"撑一下"。
+          const tiredCfg = pushData.tired && typeof pushData.tired === 'object' ? pushData.tired : {}
+          const tiredDef = pushData.tiredDefaults && typeof pushData.tiredDefaults === 'object' ? pushData.tiredDefaults : {}
+          const tf = document.createElement('div')
+          tf.className = 'cc-push-thoughts'
+          tf.innerHTML = '<label>疲劳时段（这段时间她只说困，要说别的等过了这段）</label>'
+            + '<input type="text" id="cc-push-tired-ranges" value="'
+            + esc((Array.isArray(tiredCfg.ranges) ? tiredCfg.ranges : []).join(','))
+            + '" placeholder="14:00-15:30，多个用逗号隔开" maxlength="120">'
+            + '<span class="cc-sub">没在做事时的困</span>'
+            + '<textarea id="cc-push-tired-rest" rows="3" style="min-height:84px" spellcheck="false" placeholder="（……）">'
+            + esc((Array.isArray(tiredCfg.rest) ? tiredCfg.rest : []).join('\n')) + '</textarea>'
+            + '<span class="cc-sub">手上还有活时的撑</span>'
+            + '<textarea id="cc-push-tired-working" rows="3" style="min-height:84px" spellcheck="false" placeholder="（……）">'
+            + esc((Array.isArray(tiredCfg.working) ? tiredCfg.working : []).join('\n')) + '</textarea>'
+            + '<div class="cc-hint">每一段一天只说自己一次（说三遍"我好困"不叫困，叫复读）。'
+            + '正做着事时用下面那套"撑一下"，这是唯一允许她在忙的时候开口的地方——困本来就长在那件事上。'
+            + '时间段清空就是关掉这一路。别写钟点，写"眼皮沉"这种当下的感觉。</div>'
+            + '<button type="button" class="cc-a" id="cc-push-tired-reset">用内置那两套</button>'
+          pushEl.appendChild(tf)
+
           // 做事推送：她真人速度的两种念头，之前没接进这个栏目。
           const md = document.createElement('div')
           md.className = 'cc-push-mind'
@@ -2131,7 +2170,7 @@ window.__ModuleLoader__.load({
               try {
                 pushData = await api.savePush({
                   reviewTime: pushData.reviewTime, items: pushData.items,
-                  thoughts: pushData.thoughts, mind: pushData.mind, memory: pushData.memory,
+                  thoughts: pushData.thoughts, nightThoughts: pushData.nightThoughts, tired: pushData.tired, mind: pushData.mind, memory: pushData.memory,
                 })
                 toast('已删掉这条推送')
               } catch (error) {
@@ -2145,6 +2184,18 @@ window.__ModuleLoader__.load({
           $('cc-push-thoughts-reset').addEventListener('click', () => {
             const ta = $('cc-push-thoughts')
             if (ta) ta.value = defaultThoughts.join('\n')
+          })
+          $('cc-push-night-reset').addEventListener('click', () => {
+            const ta = $('cc-push-night')
+            if (ta) ta.value = (Array.isArray(pushData.nightDefaults) ? pushData.nightDefaults : []).join('\n')
+          })
+          $('cc-push-tired-reset').addEventListener('click', () => {
+            const r = $('cc-push-tired-ranges')
+            const rest = $('cc-push-tired-rest')
+            const work = $('cc-push-tired-working')
+            if (r) r.value = (Array.isArray(tiredDef.ranges) ? tiredDef.ranges : []).join(',')
+            if (rest) rest.value = (Array.isArray(tiredDef.rest) ? tiredDef.rest : []).join('\n')
+            if (work) work.value = (Array.isArray(tiredDef.working) ? tiredDef.working : []).join('\n')
           })
           const poolsBox = $('cc-push-pools')
           const poolsToggle = $('cc-push-mind-toggle')
@@ -2166,6 +2217,19 @@ window.__ModuleLoader__.load({
           if (rt) pushData.reviewTime = rt.value.trim()
           const thEl = $('cc-push-thoughts')
           if (thEl) pushData.thoughts = thEl.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 50)
+          const nightEl = $('cc-push-night')
+          if (nightEl) pushData.nightThoughts = nightEl.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 50)
+          const trEl = $('cc-push-tired-ranges')
+          const trRest = $('cc-push-tired-rest')
+          const trWork = $('cc-push-tired-working')
+          if (trEl || trRest || trWork) {
+            const lines = (el) => (el ? el.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 40) : [])
+            pushData.tired = {
+              ranges: (trEl ? trEl.value : '').split(/[,，]/).map((x) => x.trim()).filter(Boolean).slice(0, 6),
+              rest: lines(trRest),
+              working: lines(trWork),
+            }
+          }
           const midEl = $('cc-push-mid')
           const doneEl = $('cc-push-done')
           const speedEl = $('cc-push-speed')
@@ -2206,7 +2270,7 @@ window.__ModuleLoader__.load({
           const btn = $('cc-push-save')
           if (btn) { btn.disabled = true; btn.textContent = '存着…' }
           try {
-            pushData = await api.savePush({ reviewTime: pushData.reviewTime, items, thoughts: pushData.thoughts, mind: pushData.mind, memory: pushData.memory })
+            pushData = await api.savePush({ reviewTime: pushData.reviewTime, items, thoughts: pushData.thoughts, nightThoughts: pushData.nightThoughts, tired: pushData.tired, mind: pushData.mind, memory: pushData.memory })
             renderPush()
             toast('系统推送已保存')
           } catch (error) {
@@ -2248,7 +2312,8 @@ window.__ModuleLoader__.load({
             + '<label>早上醒来 <input type="text" id="cc-routine-wake" value="'
               + esc(routineData.wakeAt || '08:00') + '" placeholder="08:00" maxlength="5"></label>'
             + '<div class="cc-hint">睡下到醒来这段时间没有系统推送，闹钟、回顾、自定义推送都往后挪，醒了再喊她。'
-            + '哥哥先找她说话，她还是会回。时间写成 24 小时制的 HH:MM。</div>'
+            + '只有她自己夜里那几句还会冒（半夜醒、做梦，一夜最多两次，在「推送」页里改），'
+            + '刚躺下和快起床那阵子不发。哥哥先找她说话，她还是会回。时间写成 24 小时制的 HH:MM。</div>'
           routineEl.appendChild(box)
 
           const bar = document.createElement('div')

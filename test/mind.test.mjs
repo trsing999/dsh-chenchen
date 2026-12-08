@@ -94,10 +94,12 @@ test('回看句式扩到 8 条', () => {
   for (const line of RECAP_LINES) assert.ok(line.includes('{item}'), `${line} 用了占位符`)
 })
 
-test('全部推送通道总览含十类且做事推送在内', () => {
-  assert.equal(CHANNELS.length, 10)
+test('全部推送通道总览含十二路且做事推送在内', () => {
+  // 2026-12-08 加了两路：夜里那几句、疲劳时段。通道表就是给主人一眼看全用的，
+  // 加了新通道忘了登记，他会在面板上漏看一整路。
+  assert.equal(CHANNELS.length, 12)
   const ids = CHANNELS.map((c) => c.id)
-  for (const id of ['greeting', 'review', 'alarm', 'plan', 'recap', 'custom', 'thought', 'bili', 'mind', 'memory']) {
+  for (const id of ['greeting', 'review', 'alarm', 'plan', 'recap', 'custom', 'thought', 'night', 'tired', 'bili', 'mind', 'memory']) {
     assert.ok(ids.includes(id), `总览含 ${id}`)
   }
   const mind = CHANNELS.find((c) => c.id === 'mind')
