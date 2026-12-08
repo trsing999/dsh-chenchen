@@ -177,7 +177,7 @@ npm install dsh-chenchen
 
 账本只有一份：写盘全在 `小树.py`，`tree_view.py` 只是调它 + 重画，不再有第二处写 `小树.json`。
 
-**谁保证服务活着**：`lib/treeloop.js` 在插件加载时 spawn `tree_view.py --serve`、卸载时 kill；看到 `report/tree-serve.pid` 里那个进程还活着就直接认（主人从互动菜单起过一份），不重复起。历史上 `--detach --loop` 那条路活不过一次会话，已经不用了；`--loop` 只留作手动兜底，`--stop` 连服务和循环一起收。
+**谁保证服务活着**：`lib/treeloop.js` 在插件加载时 spawn `tree_view.py --serve`、卸载时 kill；看到 `report/tree-serve.pid` 里那个进程还活着就直接认（主人从互动菜单起过一份），不重复起。历史上 `--detach --loop` 那条路活不过一次会话，已经不用了；`--loop` 只留作手动兜底，且看见服务活着就自动让位。`--stop` 只收「循环重画」那一个，不会把端页面的服务一起停掉。
 
 ### 收工不是睡觉
 
