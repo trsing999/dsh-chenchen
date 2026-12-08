@@ -2432,7 +2432,8 @@ window.__ModuleLoader__.load({
             + '<label class="cc-plan-on" style="margin-top:12px"><input type="checkbox" id="cc-plan-enabled"'
               + (planData.enabled !== false ? ' checked' : '') + '> 每天提醒</label>'
             + '<div class="cc-plan-note">头一次到点提醒；之后她要是只嘴上说说没动，隔一阵会用她自己的念头回看那件事（一天最多两次）。'
-              + '回看的念头只从上面写的内容里来，不替她编。夜里 23:10–08:00 不推，醒了再补。</div>'
+              + '回看的念头只从上面写的内容里来，不替她编。'
+              + (planData.quiet ? '夜里 ' + esc(planData.quiet) + ' 不推，醒了再补。' : '夜里不推，醒了再补。') + '</div>'
           wrap.appendChild(setSec)
           planEl.appendChild(wrap)
 
