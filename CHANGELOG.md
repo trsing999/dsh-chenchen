@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 0.3.18 — 2026-12-09
+
+**小树回到浏览器里，按钮长在页面自己身上；面板只留长势。**
+
+- `tools/tree_view.py --serve`：本机 127.0.0.1:17872 的小服务，端页面 + `GET /api/state` +
+  `POST /api/water|prune`。页面上的「浇一次 / 剪一次」直接打到它；它调 `小树.py` 写唯一的账，
+  再当场重画 `小树.html` 和 `小树.md`。页面每 4 秒核 `stamp`，她在屋里浇的水也会自己跟上。
+- 互动菜单「看窗台上的树」改为开 `http://127.0.0.1:17872/`，端口没应答就先起服务。
+- 面板里的「小树」按钮、iframe、浇水/修剪 UI、后端 `/tree` 与 `/api/tree/{care,water,prune}`
+  全部撤掉：`lib/treecare.js` 留着但不再挂路由。长势（`GET /api/tree`）不动。
+- 长势收不起来：给 `.cc-tree[hidden]` 补 `display:none!important`，切页和切换处都同时写
+  `style.display`，按钮点击加 `preventDefault/stopPropagation`。
+- `lib/treeloop.js` 改养 `--serve`，先看 `tree-serve.pid` 认已经活着的那份，不重复起。
+- 测试 241 全绿（这轮是前端/进程接线，没加新测试）。
+
 ## 0.3.17 — 2026-12-08
 
 **面板里那块白板修好了；小树能浇能剪了。**
