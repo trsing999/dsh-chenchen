@@ -1,0 +1,110 @@
+// 主动开口间隔：上限内随机，不卡整点，绝不冷落超过上限。
+// 用沙盘 HOME，隔断真实配置。
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+process.env.DSH_HOME = mkdtempSync(join(tmpdir(), 'cc-proactive-'))
+const { shouldSpeak, occupied, gapLimitOf, rollNextDue, readState, writeState } = await import('../lib/proactive.js')
+
+const H = process.env.DSH_HOME
+process.on('exit', () => { try { rmSync(H, { recursive: true, force: true }) } catch { /* ignore */ } })
+
+const persona = (over = {}) => ({
+  proactive: { enabled: true, maxGapHours: 2, quietHours: [], maxPerDay: 9, ...over },
+  traits: { clinginess: 90 },
+})
+const state = (over = {}) => ({ lastAt: '', nextDueAt: '', todayKey: '', todayCount: 0, thoughtIndex: 0, ...over })
+const ms = (s) => Date.parse(s)
+const T0 = ms('2026-12-07T10:00:00Z')
+
+test('上限取面板数字，manualGap 不再影响', () => {
+  assert.equal(gapLimitOf(persona({ maxGapHours: 3, manualGap: false })), 3)
+  assert.equal(gapLimitOf(persona({ maxGapHours: 3, manualGap: true })), 3)
+  // 非法值回退到粘人档位
+  assert.equal(gapLimitOf(persona({ maxGapHours: 0, manualGap: false })), 2)
+})
+
+test('手上有事时不推通用念头，事歇了照常推', () => {
+  // busyHint 可注入：true=账本里有一件在进行中，false=空手。
+  assert.equal(occupied(true), true)
+  assert.equal(occupied(false), false)
+  const go = shouldSpeak(persona(), state({ lastAt: '2026-12-07T07:00:00Z' }), T0, false)
+  assert.equal(go.go, true, '空手时该到点就开口')
+  const stopped = shouldSpeak(persona(), state({ lastAt: '2026-12-07T07:00:00Z' }), T0, true)
+  assert.equal(stopped.go, false, '正忙着时不说想你的话')
+  assert.match(stopped.why, /忙/)
+})
+
+test('随机间隔落在 [上限/5, 上限]，且同样本多次不同', () => {
+  for (const limit of [1, 2, 3, 5, 8, 24]) {
+    const gaps = [0, 0.25, 0.5, 0.75, 1].map((r) => (ms(rollNextDue(limit, T0, r)) - T0) / 3600000)
+    const lo = limit / 5
+    for (const g of gaps) {
+      assert.ok(g >= lo - 1e-6 && g <= limit + 1e-6, `${limit}h 档的 ${g.toFixed(2)}h 越界`)
+    }
+    // 随机端点确实拉开：上限的 1/5 到满上限
+    assert.ok(Math.abs(gaps[0] - lo) < 1e-6, '最小值应是上限的 1/5')
+    assert.ok(Math.abs(gaps.at(-1) - limit) < 1e-6, '最大值应是上限')
+  }
+})
+
+test('每次递话现约一个不同时刻（换档不固定）', () => {
+  // 模拟 rand 变化：两次约出来的间隔不同，且都在上限内
+  const a = (ms(rollNextDue(3, T0, 0.1)) - T0) / 3600000
+  const b = (ms(rollNextDue(3, T0, 0.8)) - T0) / 3600000
+  assert.notEqual(a.toFixed(3), b.toFixed(3))
+  assert.ok(a >= 0.6 && a <= 3 && b >= 0.6 && b <= 3)
+})
+
+test('没到约好的点不说，到了才说', () => {
+  const p = persona()
+  const st = state({ lastAt: '2026-12-07T10:00:00Z', nextDueAt: '2026-12-07T11:00:00Z' })
+  assert.equal(shouldSpeak(p, st, ms('2026-12-07T10:59:00Z')).go, false)
+  assert.equal(shouldSpeak(p, st, ms('2026-12-07T11:01:00Z')).go, true)
+})
+
+test('硬承诺：随机约再晚也不超过上次开口 + 上限', () => {
+  const p = persona({ maxGapHours: 2 })
+  // 约到 5 小时后，但上限只有 2 小时 → 12:00 就该说
+  const st = state({ lastAt: '2026-12-07T10:00:00Z', nextDueAt: '2026-12-07T15:00:00Z' })
+  assert.equal(shouldSpeak(p, st, ms('2026-12-07T11:59:00Z')).go, false)
+  assert.equal(shouldSpeak(p, st, ms('2026-12-07T12:01:00Z')).go, true)
+})
+
+test('面板把上限改小，旧的晚约时刻立刻被压回来', () => {
+  const st = state({ lastAt: '2026-12-07T10:00:00Z', nextDueAt: '2026-12-07T11:45:00Z' })
+  const old = persona({ maxGapHours: 2 })  // 11:45 在 2h 上限内
+  assert.equal(shouldSpeak(old, st, ms('2026-12-07T11:20:00Z')).go, false)
+  const small = persona({ maxGapHours: 1 }) // 改成 1h → 11:00 就该说
+  assert.equal(shouldSpeak(small, st, ms('2026-12-07T11:05:00Z')).go, true)
+})
+
+test('老状态没有 nextDueAt 时按上限兜底，不立刻炸出来', () => {
+  const p = persona({ maxGapHours: 2 })
+  const st = state({ lastAt: '2026-12-07T10:00:00Z', nextDueAt: '' })
+  assert.equal(shouldSpeak(p, st, ms('2026-12-07T10:30:00Z')).go, false)
+  assert.equal(shouldSpeak(p, st, ms('2026-12-07T12:01:00Z')).go, true)
+})
+
+test('静默时段与每日上限仍然一票否决', () => {
+  const quiet = persona({ quietHours: ['23:10-08:00'] })
+  const st = state({ lastAt: '2026-12-07T09:00:00Z', nextDueAt: '2026-12-07T09:30:00Z' })
+  // 不带 Z = 本地时区（本机 GMT+8），凌晨 1 点落在静默时段
+  assert.equal(shouldSpeak(quiet, st, ms('2026-12-08T01:00:00')).go, false)
+  const capped = persona({ maxPerDay: 2 })
+  const st2 = state({ lastAt: '2026-12-07T10:00:00Z', nextDueAt: '2026-12-07T10:30:00Z', todayKey: '2026-12-07', todayCount: 2 })
+  assert.equal(shouldSpeak(capped, st2, ms('2026-12-07T11:00:00Z')).go, false)
+})
+
+test('nextDueAt 能落盘并读回（持久化）', () => {
+  const st = state({ lastAt: '2026-12-07T10:00:00Z', nextDueAt: rollNextDue(2, T0, 0.4), thoughtIndex: 3 })
+  assert.equal(writeState(st, H), true)
+  const back = readState(H)
+  assert.equal(back.nextDueAt, st.nextDueAt)
+  assert.equal(back.thoughtIndex, 3)
+})
+
+console.log('proactive 间隔测试通过')

@@ -4,7 +4,7 @@
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -56,6 +56,38 @@ test('room_read 列清单、读文件、拒绝越界', async () => {
 
   const missing = await spec.execute({ file: '没有这篇.md' })
   assert.equal(missing.ok, false)
+})
+
+test('mood 工具记心情：好奇/喜欢/伤心都能写，面板认得的格式', async () => {
+  const conf = loadConfig({ world: 'moodtest' })
+  const spec = toolSpecs(conf).find((tool) => tool.name === 'mood')
+  assert.ok(spec, 'mood 工具该在')
+
+  const set = await spec.execute({ values: { 好奇: 8, 喜欢: 6, 伤心: 2 }, note: '今天看见只没见过的小虫' })
+  assert.equal(set.ok, true, JSON.stringify(set))
+
+  const file = join(roomRoot(conf), 'mood.md')
+  const text = readFileSync(file, 'utf8')
+  assert.match(text, /好奇 8/)
+  assert.match(text, /喜欢 6/)
+  assert.match(text, /伤心 2/)
+  assert.match(text, /没见过的小虫/)
+
+  const look = await spec.execute({ action: 'look' })
+  assert.equal(look.ok, true)
+  assert.match(look.text, /好奇 8/)
+  assert.match(look.text, /伤心 2/)
+  assert.match(look.text, /好奇/, '可用档位里要列出好奇')
+
+  // 只改一档，其他档留着
+  await spec.execute({ values: { 开心: 7 } })
+  assert.match(readFileSync(file, 'utf8'), /好奇 8/)
+  assert.match(readFileSync(file, 'utf8'), /开心 7/)
+
+  // 不认的档位直接拒，不写坏文件
+  const bad = await spec.execute({ values: { 不存在的心情: 5 } })
+  assert.equal(bad.ok, false)
+  assert.match(readFileSync(file, 'utf8'), /好奇 8/)
 })
 
 test('stop_me 不传 confirm 绝不动手', async () => {

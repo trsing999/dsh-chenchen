@@ -4,6 +4,9 @@
 主进程收到参数后，把内容落到临时文件，然后 detach 一个 worker 进程去慢慢写，
 自己立刻退出——插件那边 runPy 等的是主进程，所以工具调用很快就返回。
 
+真人一次只写一件：全局同一时刻只允许一个 worker 在写。再调用会被挡回来
+（退出码 3），而不是同时铺开好几个本子——那不是人，是几个水龙头。
+
 worker 每次写 5 个字（默认），间隔 = 5 / cps 秒，每块写完都 flush + fsync，
 实况页轮询到文件增长就能看到她"正在写"。
 
@@ -13,6 +16,7 @@ worker 每次写 5 个字（默认），间隔 = 5 / cps 秒，每块写完都 f
 """
 import argparse
 import ctypes
+import json
 import os
 import subprocess
 import sys
@@ -35,8 +39,63 @@ def pid_alive(pid):
         return False
 
 
-def acquire_lock(path):
-    """同一文件同时只允许一个 worker 在写，返回 lock 路径或 None。"""
+def _write_lock(path, obj):
+    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    try:
+        os.write(fd, json.dumps(obj, ensure_ascii=False).encode('utf-8'))
+    finally:
+        os.close(fd)
+
+
+def _read_pid(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return int(json.load(f).get('pid') or 0)
+    except (OSError, ValueError, AttributeError):
+        return 0
+
+
+def global_lock_path():
+    """全局单飞锁：所有慢写共用这一把，不管写哪个文件。"""
+    return os.path.join(os.path.expanduser('~'), '.dsh', 'chenchen.typewrite.lock')
+
+
+def acquire_global(path, pid):
+    """抢全局锁。返回 True 抢到；False 表示已有人在写（PID 还活着）。
+    PID 死了的陈旧锁当场清掉再抢。"""
+    lock = global_lock_path()
+    try:
+        _write_lock(lock, {'pid': pid, 'path': path, 'at': time.time()})
+        return True
+    except FileExistsError:
+        pass
+    old = _read_pid(lock)
+    if old and pid_alive(old):
+        return False
+    try:
+        os.remove(lock)
+    except OSError:
+        return False
+    try:
+        _write_lock(lock, {'pid': pid, 'path': path, 'at': time.time()})
+        return True
+    except OSError:
+        return False
+
+
+def release_global(own_pid):
+    """只有锁是自己占着时才清，绝不误删别人刚抢到的锁。"""
+    lock = global_lock_path()
+    if _read_pid(lock) != own_pid:
+        return
+    try:
+        os.remove(lock)
+    except OSError:
+        pass
+
+
+def acquire_file_lock(path):
+    """同一文件同时只允许一个 worker 在写（第二道防线）。"""
     lock = path + '.typewrite.lock'
     try:
         fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
@@ -50,7 +109,7 @@ def acquire_lock(path):
         except (OSError, ValueError):
             old = 0
         if old and pid_alive(old):
-            return None          # 上一个 worker 还在写，这次不抢
+            return None
         try:
             os.remove(lock)
         except OSError:
@@ -74,7 +133,7 @@ def spawn_worker(args):
     flags = 0
     if os.name == 'nt':
         flags = subprocess.CREATE_NO_WINDOW | subprocess.DETACHED_PROCESS
-    subprocess.Popen(
+    proc = subprocess.Popen(
         worker_args,
         creationflags=flags,
         stdin=subprocess.DEVNULL,
@@ -82,12 +141,14 @@ def spawn_worker(args):
         stderr=subprocess.DEVNULL,
         close_fds=True,
     )
+    return proc.pid
 
 
 def run_worker(args):
-    lock = acquire_lock(args.path)
-    if lock is None:
-        return 3                 # 这个文件已经在慢写了
+    file_lock = acquire_file_lock(args.path)
+    if file_lock is None:
+        release_global(os.getpid())
+        return 3
     try:
         try:
             with open(args.content_file, encoding='utf-8', errors='replace') as f:
@@ -120,13 +181,23 @@ def run_worker(args):
             return 1
         return 0
     finally:
-        for p in (lock, args.content_file):
-            if not p:
-                continue
-            try:
-                os.remove(p)
-            except OSError:
-                pass
+        for p in (file_lock, args.content_file):
+            if p:
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+        release_global(os.getpid())
+
+
+def speed_enabled():
+    """做事限速总开关：读 ~/.dsh/chenchen.mind.json 的 speedEnabled，默认开。"""
+    path = os.path.join(os.path.expanduser('~'), '.dsh', 'chenchen.mind.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f).get('speedEnabled', True) is not False
+    except (OSError, ValueError, AttributeError):
+        return True
 
 
 def main():
@@ -135,7 +206,7 @@ def main():
     ap.add_argument('--content', default=None)
     ap.add_argument('--content-file', default=None)
     ap.add_argument('--cps', type=float, default=1.0)
-    ap.add_argument('--chunk', type=int, default=1)   # 默认逐字写，别一下冒一段
+    ap.add_argument('--chunk', type=int, default=1)
     ap.add_argument('--worker', action='store_true')
     args = ap.parse_args()
 
@@ -148,12 +219,36 @@ def main():
             content = f.read()
     content = content or ''
 
-    # 内容通过临时文件交给 worker（命令行参数放几千字会被截断/转义炸）
+    # 限速关掉：直接一次性写完，不 spawn、不留锁
+    if not speed_enabled():
+        d = os.path.dirname(os.path.abspath(args.path))
+        if d:
+            os.makedirs(d, exist_ok=True)
+        with open(args.path, 'w', encoding='utf-8') as f:
+            f.write(content)
+        print('done', len(content))
+        return 0
+
+    # 全局单飞：手上已有一篇在写，就别再开一篇（真人一次只顾一头）
+    if not acquire_global(args.path, os.getpid()):
+        print('busy')
+        return 3
+
     tmp = os.path.join(tempfile.gettempdir(), '.typewrite-%d.tmp' % os.getpid())
     with open(tmp, 'w', encoding='utf-8') as f:
         f.write(content)
     args.content_file = tmp
-    spawn_worker(args)
+    pid = spawn_worker(args)
+    # 把全局锁的 pid 换成真正的 worker pid（worker 退出时按自己的 pid 清锁）
+    try:
+        lock = global_lock_path()
+        with open(lock, encoding='utf-8') as f:
+            rec = json.load(f)
+        if rec.get('pid') == os.getpid():
+            with open(lock, 'w', encoding='utf-8') as f:
+                json.dump({'pid': pid, 'path': args.path, 'at': time.time()}, f, ensure_ascii=False)
+    except (OSError, ValueError, AttributeError):
+        pass
     print('started', len(content))
     return 0
 

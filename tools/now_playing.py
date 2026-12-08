@@ -25,8 +25,9 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 HOME = os.path.expanduser("~")
-WORLD = os.path.join(HOME, ".dsh", "worlds", "default")
-OUT = os.path.join(WORLD, "room", "今天的背景音.md")
+# 宿舍公共区：这台电脑在放什么歌是公用的
+DORM = os.environ.get("CHENCHEN_DORM") or os.path.join(HOME, ".dsh", "dorm")
+OUT = os.path.join(DORM, "今天的背景音.md")
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0 Safari/537.36")
@@ -113,9 +114,24 @@ def current():
     return None
 
 
+# 2026-12-08：这台机器有系统代理（127.0.0.1:26561），urllib 默认会走它，
+# 抓公开站点时容易 404/超时。先直连，连不上再退回系统代理——两种网络环境都能活。
+_OPENERS = (urllib.request.build_opener(urllib.request.ProxyHandler({})), urllib.request.build_opener())
+
+
+def _open(req, timeout):
+    last = None
+    for opener in _OPENERS:
+        try:
+            return opener.open(req, timeout=timeout)
+        except Exception as exc:  # noqa: BLE001 - 换一种走法再试
+            last = exc
+    raise last
+
+
 def api(url):
     req = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+    with _open(req, TIMEOUT) as r:
         return r.read().decode("utf-8", "replace")
 
 

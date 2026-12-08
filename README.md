@@ -7,11 +7,12 @@
 这不是一个聊天机器人插件。它把 [ai-companion-dsh](https://github.com/trsing999/ai-companion-dsh) 里那排
 零成本的 Python 脚本，包成一排 DeepSeek Harness 工具——**一次模型都不调，一个 token 都不花**。
 
-人格层（房间 / 日记 / 作息）由 `dsh-world` 提供；这个插件只负责「身体」。
+房间 / 日记 / 作息 / 长期记忆这套世界底座由 `dsh-world` 提供，但它已经作为本插件的依赖一起带出来：
+**用户只装 `dsh-chenchen` 一个包**，patch 会一次挂好两行，不用再单独找、装、配第二个插件。
 
 ---
 
-## 十五个工具
+## 三十一个工具
 
 | 工具 | 做什么 | 成本 |
 |---|---|---|
@@ -23,13 +24,28 @@
 | `say` | 用自己的声音念一句话（本地语音合成，先洗掉动作备注和表情） | 0（本地合成） |
 | `sing` | 照数字简谱唱一段（OpenUtau 渲染，一首 1–2 分钟） | 0（本地渲染） |
 | `typewrite` | 按真实打字速度慢慢写一个文件（写日记、长文用） | 0 |
-| `wechat` | 给主人微信发一条消息（走本机微信桥） | 0（只花桥的本地通道） |
+| `qq` | 往 QQ 发一句（走本机 QQ 直连桥，读写 `~/.dsh/qq_outbox.jsonl`） | 0（只花桥的本地通道） |
 | `lesson` | 查今天上了几节课（一天最多 2 节） | 0 |
 | `touched` | 看刚才被戳了几下、被摸了几次头、被拎起来几次 | 0 |
 | `voice` | 调她自己的嗓子：list / pick / engine / tune / preview | 0 |
 | `pet` | 指挥屏幕上的桌宠：动作、散步、跳舞、冒泡、睡醒 | 0 |
 | `room_read` | 列/读她自己的房间 | 0 |
 | `stop_me` | 叫停所有后台 python 服务（不动 DSH 本身），要 `confirm: true` | 0 |
+| `paper` | 读今天的报纸（`报纸/` 下一天一篇） | 0 |
+| `at_desk` | 看主人这会儿在不在电脑前、屏幕上是什么程序 | 0 |
+| `mood` | 改心情牌（21 档 + 一句小事） | 0 |
+| `mirror` | 照镜子：看自己现在什么样子 | 0 |
+| `dress_up` | 换衣服 / 换发型 | 0 |
+| `chess` | 跟主人下棋（棋盘存在房间里） | 0 |
+| `reach_out` | 主动找主人说一句（走当前连着的通道） | 0 |
+| `toolbox` | 看她自己会哪些本事、开关它们 | 0 |
+| `recall` | 翻自己的记忆：想起某一天 | 0 |
+| `note` | 往本子上记一条 | 0 |
+| `bili_note` / `bili_browse` | 记 B 站笔记 / 真去刷一遍 B 站 | 0（联网抓公开页） |
+| `stroll` | 到屋子外面走一圈 | 0 |
+| `window` | 开/关她自己屋子的窗（换背景） | 0 |
+| `panel` | 看面板上各页的状态 | 0 |
+| `request_edit` | 向主人提一个改动申请（只登记，不动手） | 0 |
 
 **结果怎么拿**：脚本的产品本来就落在房间里（呼吸.md、背景音.md、昨晚的梦.md、屏幕.jpg），
 所以插件不接 stdout 管道，直接跑完读文件——受限环境里管道会被禁，文件不会。
@@ -67,11 +83,9 @@ New-Item -ItemType Junction -Path "$env:DSH_HOME\profiles\desktop\node_modules\d
 再在 profile 的 `cordis.patch.yml` 里加一行（`dsh.bundle.patch` 会自动带进来，
 这一步是为了让它作为一个 cordis 插件行生效）：
 
-```yaml
-- insert:
-    - id: dsh-chenchen
-      name: dsh-chenchen
-```
+插件自带的 `cordis.patch.yml` 已经把两行都写好（`dsh-chenchen` + 它带出来的世界底座 `dsh-world`），
+不用自己抄。**别在 profile 的 `dsh.profile.bundles` 里再列 `dsh-world`**——重复加载同一个 worldId 会直接报错。
+`dsh-world` 保持在 profile 的 `dependencies` 里即可（解析包用）。
 
 然后重启 DSH。
 

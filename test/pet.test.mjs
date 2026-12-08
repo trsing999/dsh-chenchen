@@ -1,24 +1,63 @@
 /**
  * 桌宠通道的离线单测：动作清单读取、名字模糊匹配、连不上时的说法。
  * 不真去动桌宠——这层不是它的测试集。跑法：node test/pet.test.mjs
+ *
+ * 2026-12-05：改成自包含的沙盘 HOME。以前这几条会读真机 ~/.dsh/chenchen.json
+ * （里面写着 petBase=18930，桌宠可能真在跑），于是「端口可以配」和「连不上」
+ * 两条断言都跟着真机状态飘，甚至有可能真去点一下桌宠。现在：
+ *   - 动作清单用真素材配置的一个**只读副本**；
+ *   - petBase 写死成没人听的 127.0.0.1:1；
+ *   - 端口断言顺带把「真配置优先于启动快照」这条真规则测了。
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const REAL_HOME = process.env.DSH_HOME || join(homedir(), '.dsh')
+const REAL_PROFILES = join(REAL_HOME, 'profiles')
+
+// 找真机那份桌宠素材配置；找不到就留空，下面的用例会明确报出来。
+let realConfig = ''
+try {
+  for (const entry of readdirSync(REAL_PROFILES, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const file = join(REAL_PROFILES, entry.name, 'node_modules', 'dsh-pet', 'assets', 'config.jsonc')
+    if (existsSync(file)) {
+      realConfig = file
+      break
+    }
+  }
+} catch {
+  /* profiles 不存在就走兜底 */
+}
+
+const SANDBOX = mkdtempSync(join(tmpdir(), 'cc-pet-'))
+const ASSETS_DIR = join(SANDBOX, 'profiles', 'desktop', 'node_modules', 'dsh-pet', 'assets')
+mkdirSync(ASSETS_DIR, { recursive: true })
+if (realConfig) copyFileSync(realConfig, join(ASSETS_DIR, 'config.jsonc'))
+const CFG_FILE = join(SANDBOX, 'chenchen.json')
+writeFileSync(CFG_FILE, JSON.stringify({ petBase: 'http://127.0.0.1:1', petId: 'main' }))
+process.env.DSH_HOME = SANDBOX
+
+// conf.petAssets 是 findPetAssets 的第一优先，双保险：profiles 扫不到也能认出动作。
+const CONF = realConfig ? { petAssets: realConfig } : {}
 
 const { ALIASES, act, animNames, candidatePorts, endpoint, matchAnim, stripJsonComments, startActivity } = await import(
   '../lib/pet.js'
 )
 
 test('动作清单读得到，且和菜单里点得到的一致', () => {
-  const names = animNames({})
-  assert.ok(names.length > 50, `动作太少：${names.length}`)
+  const names = animNames(CONF)
+  assert.ok(names.length > 50, `动作太少：${names.length}（真素材配置没找到？${realConfig || '没找到'}）`)
   for (const must of ['待机呼吸休闲', '螃蟹走路', '原地专心玩魔方', '睡觉-开始']) {
     assert.ok(names.includes(must), `清单里应该有「${must}」`)
   }
 })
 
 test('名字对不上时按大意找', () => {
-  const names = animNames({})
+  const names = animNames(CONF)
   assert.equal(matchAnim('原地专心玩魔方', names), '原地专心玩魔方')
   assert.equal(matchAnim('跳舞', names), '轻快摇摆舞')
   assert.equal(matchAnim('走两步', names), '螃蟹走路')
@@ -28,7 +67,7 @@ test('名字对不上时按大意找', () => {
 })
 
 test('别名表里每个动作都真的存在（配置换了就露馅）', () => {
-  const names = animNames({})
+  const names = animNames(CONF)
   const missing = []
   for (const [word, list] of Object.entries(ALIASES)) {
     if (!list.some((name) => names.includes(name))) missing.push(`${word} → ${list.join(' / ')}`)
@@ -41,10 +80,22 @@ test('jsonc 去注释不碰字符串里的斜杠', () => {
   assert.deepEqual(JSON.parse(stripJsonComments(text)), { a: 'http://x//y', b: 1 })
 })
 
-test('端口可以配，普通情况落在 dsh-pet-7340 前缀上', () => {
-  assert.ok(endpoint({}).endsWith('/dsh-pet-7340'))
-  assert.equal(endpoint({ petBase: 'http://127.0.0.1:9000/' }), 'http://127.0.0.1:9000/dsh-pet-7340')
-  assert.equal(endpoint({ petPort: 8080 }), 'http://127.0.0.1:8080/dsh-pet-7340')
+test('端口可以配，chenchen.json 里的 petBase 说了算', () => {
+  const live = endpoint({})
+  assert.ok(live.endsWith('/dsh-pet-7340'))
+  assert.equal(live, 'http://127.0.0.1:1/dsh-pet-7340', '沙盘里写的 petBase 要当场生效')
+  // 真配置压过插件启动时的快照 —— 2026-11-24 修过的那个 bug（总控把 petBase 改回去了，
+  // 插件还拿着旧 conf.petBase，她就一直叫不动自己）。
+  assert.equal(endpoint({ petBase: 'http://127.0.0.1:9000/' }), live)
+  assert.equal(endpoint({ petPort: 8080 }), live)
+  // 真配置没写的时候，才轮到插件配置说话。
+  renameSync(CFG_FILE, `${CFG_FILE}.off`)
+  try {
+    assert.equal(endpoint({ petBase: 'http://127.0.0.1:9000/' }), 'http://127.0.0.1:9000/dsh-pet-7340')
+    assert.equal(endpoint({ petPort: 8080 }), 'http://127.0.0.1:8080/dsh-pet-7340')
+  } finally {
+    renameSync(`${CFG_FILE}.off`, CFG_FILE)
+  }
 })
 
 test('候选端口去重，明说的排最前', () => {
@@ -55,8 +106,8 @@ test('候选端口去重，明说的排最前', () => {
 })
 
 test('桌宠没起来时，act 不装作成功', async () => {
-  // 明说一个没人听的地址：连接被拒，走的是「连不上」那条路，也不会去扫端口
-  const r = await act({ petBase: 'http://127.0.0.1:1' }, '跳舞')
+  // 沙盘 petBase 就是 127.0.0.1:1，连接被拒，走「连不上」那条路，不会真去点桌宠。
+  const r = await act({}, '跳舞')
   assert.equal(r.ok, false)
   assert.match(r.text, /连不上|没动成/u)
 })

@@ -6,6 +6,9 @@
 #   world       房间挂在哪个 world 下，默认 default
 #   timeoutMs   单个脚本的超时，默认 60000
 #   enableStop  是否允许 stop_me 真的叫停后台，默认 true
+# 2026-12-05 起，世界底座（归档 / 记忆 / 世界线 / 生活线 / 唤醒）已经整个搬进本插件，
+# dsh-world 不再随包带出，这里也不再 insert 它——两处口径以本文件为准。
+# 别在 profile 的 bundles 里再列 dsh-world，否则同一个 worldId 会被加载两遍、直接报错。
 - insert:
     - id: dsh-chenchen
       name: dsh-chenchen

@@ -1,16 +1,18 @@
 {
   "name": "dsh-chenchen",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "琛琛的身体层：让 DeepSeek Harness 里的陪伴人格真的能看屏幕、听歌、唱歌、量电脑、做梦、叫停。全部零 token、纯本地。",
   "icon": "icon.png",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./client": "./client.js"
   },
   "files": [
     "lib",
+    "client.js",
     "tools",
     "cordis.patch.yml",
     "icon.png",
@@ -26,8 +28,13 @@
       "dshReleases": {
         "0.2.1-rc.5": "compatible"
       }
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
     }
   },
+  "dependencies": {},
   "peerDependencies": {
     "@deepseek-ai/dsh-tools": "*"
   },
@@ -52,4 +59,3 @@
     "url": "https://github.com/trsing999/dsh-chenchen/issues"
   }
 }
-

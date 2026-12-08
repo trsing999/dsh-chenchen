@@ -7,3 +7,11 @@ __pycache__/
 *.bak
 
 test/_*.py
+
+# 2026-12-08：打包时 files 里含 tools 整目录，这些得挡在包外
+tools/__pycache__/
+**/__pycache__/
+*.bak-*
+*.log
+tools/旧局-微信QQ/
+test/.tmp/

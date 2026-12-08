@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## 0.3.0 — 2026-12-08
+
+审计后的一整轮修（八个真问题，测试从 134 加到 143）：
+
+- **记忆从来没落过盘**：`memory.js` 只听 `source.kind === 'user'`，可她收到的每一句
+  （面板说话、QQ 转达、自己醒过来）都走 `chenchen-wake`；正文还读在 `data.message.content`，
+  宿主给的是 `data.content`。两个错叠在一起，`episodes/` `facts.jsonl` 永远是空的，
+  `rememberedText()` 也永远是空串。现在按「真的有人在说话」的两种来源取词、按真实字段取正文，
+  同一天再来一批是往后补而不是整篇重写。另修 `recentEpisode` 把「主人说的原话：」当经历。
+- **推送过点不再一口气补**：同一次检查里几条同时到点会并成一句（只带一个【我的时间】），
+  过点超过 4 小时的不补、只记账，免得开机时早上八点的话被当成现在说的。
+- **写接口鉴权补上**：`crossSite()` 原来只认「是不是 127.0.0.1」，同一台机器上别的端口也算自己人。
+  现在按请求实际打进来的端口认面板；重开 / 放回 / 删存档 / 抽屉删除 / 改人设 / 改名 / 写本子 /
+  工具柜这些真会改东西的口子，不是面板发的就要求带 `x-dsh-world-token`。
+- **抓取不再被系统代理坑**：`dream.py` `now_playing.py` `报纸.py` 先直连、失败再退系统代理。
+- **资源有上限**：`voice_set.py` 的试听 wav 只留最新 5 份；QQ 发件队列超过两千行先砍最老的。
+- `.gitignore` 补 `__pycache__` / `*.bak-*` / `tools/旧局-微信QQ/` / `*.log`；
+  `cordis.patch.yml` 摘掉早就搬空、只留个名字的 `dsh-world`；README 工具数改回真实口径（31 个）。
+
 ## 0.2.0 — 2026-11-24
 
 - 工具表 15 个：`breath` `now_playing` `look_screen` `dream` `cook` `say` `sing` `typewrite`

@@ -22,8 +22,10 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 HOME = os.path.expanduser("~")
-ROOM = os.path.join(HOME, ".dsh", "worlds", "default", "room")
-OUT = os.path.join(ROOM, "电脑的呼吸.md")
+ROOM = os.environ.get("CHENCHEN_ROOM") or os.path.join(HOME, ".dsh", "worlds", "default", "room")
+# 宿舍公共区：这台电脑的呼吸是公用的，住哪间房量到的都一样
+DORM = os.environ.get("CHENCHEN_DORM") or os.path.join(HOME, ".dsh", "dorm")
+OUT = os.path.join(DORM, "电脑的呼吸.md")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG = os.path.join(ROOT, "logs", "breath.log")
 
@@ -172,7 +174,7 @@ def comments(cpu, mem, pwr):
 
 
 def write(notes, lines, cpu, mem, pwr, now):
-    os.makedirs(ROOM, exist_ok=True)
+    os.makedirs(DORM, exist_ok=True)
     stamp = time.strftime("%Y-%m-%d %H:%M", now)
 
     md = [f"# 电脑的呼吸\n\n（{stamp} 记的）\n\n"]

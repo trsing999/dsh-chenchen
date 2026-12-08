@@ -110,7 +110,12 @@ def surface():
 
 
 def _say(text, seconds=6):
-    origin, _ = bridge()
+    # 气泡发给她自己的身体（body2d 固定 18930），不是 DSH Web 端口
+    try:
+        from local_http import pet_base
+        origin = pet_base()
+    except Exception:
+        origin = "http://127.0.0.1:18930"
     surf = surface()
     body = json.dumps({"text": text, "duration": seconds, "surface": surf},
                       ensure_ascii=False).encode("utf-8")

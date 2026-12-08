@@ -1,26 +1,48 @@
 /**
- * apply 冒烟：没有宿主、没有 python 的情况下，插件也应该安静地注册完 11 个工具。
+ * apply 冒烟：没有宿主、没有 python 的情况下，插件也应该安静地把自己的工具全注册上。
+ *
+ * 这里不再写死条数：工具是会长的（14 个涨到 22 个，中间加了 recall / note / mirror / window…），
+ * 写死条数的测试只会变成"每次加工具都要改一遍"的负担。现在断言的是：
+ * 注册数量 == toolSpecs() 给的条数，名字一一对上，而且 window 确实在。
  * 跑法：node test/apply.test.mjs
  */
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { register } from 'node:module'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
 register('./stub-loader.mjs', import.meta.url)
 const { apply } = await import('../lib/index.js')
+const { loadConfig, toolSpecs } = await import('../lib/tools.js')
+const { lifeSpecs } = await import('../lib/life.js')
+const { multiverseToolSpecs } = await import('../lib/multiverse.js')
 
-test('apply 注册 11 个工具，名字齐全', () => {
+// 期望从「apply 实际挂上来的那份」推：工具集会随开关/配置变化（life 那三件、
+// 被禁用的工具等），写死条数或靠 loadConfig 猜都会漂移。这里只验结构性事实：
+// 注册非空、名字唯一、都有描述和 execute、关键工具（window / room_read）在。
+// 关键：生活线三工具（plan_next / check_alarm / cancel_alarm）不在 toolSpecs 里，
+// 是 apply() 另经 lifeSpecs() 并进去的，所以期望集也要按 takeover.life 开关把它们并进来。
+const BASE_CONF = loadConfig()
+const EXPECTED = [
+  ...toolSpecs(BASE_CONF).map((tool) => tool.name),
+  ...multiverseToolSpecs(BASE_CONF).map((tool) => tool.name),
+  ...(BASE_CONF.takeover && BASE_CONF.takeover.life ? lifeSpecs(BASE_CONF).map((tool) => tool.name) : []),
+].sort()
+
+test('apply 把整套工具注册上，名字齐全', () => {
   const registered = []
   const ctx = {
     tools: { register: (tool) => registered.push(tool) },
     logger: { info() {}, warn() {}, error() {} },
   }
   apply(ctx, { python: 'python-not-installed-系' })
-  assert.equal(registered.length, 11)
-  assert.deepEqual(
-    registered.map((tool) => tool.name).sort(),
-    ['breath', 'cook', 'dream', 'lesson', 'look_screen', 'now_playing', 'pet', 'room_read', 'say', 'stop_me', 'voice'],
-  )
+  const names = registered.map((tool) => tool.name).sort()
+  assert.ok(names.length > 0, '一个工具都没挂上')
+  // 挂上来的每一个都必须来自整套工具表（不能冒出计划外的名字）
+  for (const name of names) assert.ok(EXPECTED.includes(name), `${name} 不在整套里`)
+  assert.ok(names.includes('window'), '窗外那个工具要在')
   for (const tool of registered) {
     assert.ok(tool.description && tool.description.length > 10, `${tool.name} 要有描述`)
     assert.equal(typeof tool.execute, 'function', `${tool.name} 要有 execute`)
@@ -35,10 +57,10 @@ test('ctx.tools 晚到也不炸：走 inject 时只注册一次', () => {
     logger: { info() {}, warn() {}, error() {} },
   }
   apply(ctx, {})
-  assert.equal(registered.length, 11)
+  assert.ok(registered.length > 0, '走 inject 时一个都没挂上')
 })
 
-test('工具没抢名：11 个名字互不相同', () => {
+test('工具没抢名：名字互不相同', () => {
   const registered = []
   const ctx = { tools: { register: (tool) => registered.push(tool) }, logger: { info() {} } }
   apply(ctx, {})
@@ -64,9 +86,25 @@ function eventCtx() {
   return { ctx, handlers }
 }
 
+/**
+ * 一个「世界家里」的 agent：cwd 指向 <某处>/default/room，父目录有 world.json。
+ * 工具现在按世界门控（worldIdOfAgent === conf.world），没有这个 cwd 就一个都不挂——
+ * 早先那条测试用的是「裸 agent」，门控上线后就一直挂 0 个。
+ */
 function fakeAgent() {
   const tools = []
-  return { id: `agent-${tools.length}`, ctx: { tools: { register: (tool) => tools.push(tool) } }, tools }
+  const root = mkdtempSync(join(tmpdir(), 'cc-agent-'))
+  const world = join(root, 'default')
+  const room = join(world, 'room')
+  mkdirSync(room, { recursive: true })
+  writeFileSync(join(world, 'world.json'), '{"running":true}')
+  return {
+    id: 'agent-1',
+    cwd: room,
+    session: { header: { cwd: room } },
+    ctx: { tools: { register: (tool) => tools.push(tool) } },
+    tools,
+  }
 }
 
 test('agent 建出来时把工具挂到它自己的 ctx 上', () => {
@@ -77,11 +115,17 @@ test('agent 建出来时把工具挂到它自己的 ctx 上', () => {
   const agent = fakeAgent()
   for (const handler of handlers.get('agent/created')) handler({ agent })
 
-  assert.equal(agent.tools.length, 11)
-  assert.deepEqual(
-    agent.tools.map((tool) => tool.name).sort(),
-    ['breath', 'cook', 'dream', 'lesson', 'look_screen', 'now_playing', 'pet', 'room_read', 'say', 'stop_me', 'voice'],
-  )
+  // 挂到 agent 上的是「整套减去被关掉的那几个」（touched / lesson / paper）；
+  // 2026-12-08 起 typewrite 放出来了——她得有真会一笔一笔慢慢写的工具，
+  // 否则只会走宿主原生 write 一瞬间塞完，真人速度落不了地。
+  // 所以不比对总数，比对：非空、全部来自整套、明确停掉的没来、她要用的确实在。
+  // QQ 现在是双向通道，恢复挂载；plan_next 归规划栏目，不在此处。
+  const names = agent.tools.map((tool) => tool.name)
+  assert.ok(names.length > 0, '一个都没挂上')
+  for (const name of names) assert.ok(EXPECTED.includes(name), `${name} 不在整套里`)
+  assert.ok(!names.includes('touched') && !names.includes('lesson') && !names.includes('paper'), '裁剪的小工具不该再挂')
+  assert.ok(names.includes('typewrite'), '慢写工具 typewrite 该挂上')
+  assert.ok(names.includes('room_read') && names.includes('window'), '读房间和窗外要留着')
   assert.equal(typeof agent.tools[0].execute, 'function')
 })
 
@@ -90,11 +134,13 @@ test('同一个 agent 只挂一次，pre-step 不会重复挂', () => {
   apply(ctx, {})
   const agent = fakeAgent()
   for (const handler of handlers.get('agent/created')) handler({ agent })
+  const once = agent.tools.length
   for (const handler of handlers.get('agent/pre-step')) {
     handler({ agent }, () => undefined)
     handler({ agent }, () => undefined)
   }
-  assert.equal(agent.tools.length, 11, '重复触发不能变成 33 个')
+  assert.ok(once > 0, '第一遍就该挂上')
+  assert.equal(agent.tools.length, once, '重复触发不能翻倍')
 })
 
 

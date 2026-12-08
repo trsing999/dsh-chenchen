@@ -148,6 +148,21 @@ def tune(pieces):
     return 0
 
 
+def _prune_previews(keep=5):
+    """试听文件只是给主人当场听的，留最新几份就够，别把音色目录堆满。"""
+    try:
+        files = [os.path.join(lab.LAB_DIR, n) for n in os.listdir(lab.LAB_DIR)
+                 if n.startswith("preview-") and n.endswith(".wav")]
+        files.sort(key=lambda p: os.path.getmtime(p), reverse=True)
+        for old in files[keep:]:
+            try:
+                os.remove(old)
+            except OSError:
+                pass
+    except OSError:
+        pass
+
+
 def preview(text):
     bank = lab.load_bank()
     v = lab.pick(None)
@@ -155,6 +170,7 @@ def preview(text):
         emit("还没有音色，先抽一批。")
         return 1
     params = dict(lab.DEFAULTS, **(bank.get("params") or {}))
+    _prune_previews()
     out = os.path.join(lab.LAB_DIR, f"preview-{time.strftime('%H%M%S')}.wav")
     t0 = time.time()
     audio, path = lab.synth(text, v["spk"], params, path=out)

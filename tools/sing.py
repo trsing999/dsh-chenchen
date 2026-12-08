@@ -124,6 +124,18 @@ def report(text):
     print(text)
 
 
+def _renderer():
+    """渲染器在 dl/openutau/render.py（写 ustx + 通过 OpenUtau 插件的本地接口导出）。"""
+    import importlib.util
+    path = OU / 'render.py'
+    if not path.exists():
+        raise RuntimeError(f'缺渲染器：{path}')
+    spec = importlib.util.spec_from_file_location('ou_render', str(path))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--lyrics', required=True, help='歌词，「|」分句')
@@ -154,23 +166,17 @@ def main():
     try:
         work = OU / '_工程'
         work.mkdir(exist_ok=True)
-        js = work / f'{name}.json'
         ustx = work / f'{name}.ustx'
-        import json
-        js.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding='utf-8')
-        out = run(['pwsh', '-NoProfile', '-File', str(OU / 'speak.ps1'),
-                   '-Json', str(js), '-Ustx', str(ustx)], 120, '_sing-建工程.log')
-        if 'SAVED' not in out:
-            report('建工程失败：' + out[-400:])
-            return 1
-        out = run(['pwsh', '-NoProfile', '-File', str(OU / 'run.ps1'), '-Ustx', str(ustx)],
-                  260, '_sing-渲染.log')
-        if 'OK ->' not in out:
-            report('渲染没成，日志在 `dl/openutau/_sing-渲染.log`：\n' + out[-400:])
-            return 1
-        src = Path(out.split('OK ->')[1].split()[0])
+        render = _renderer()
+        render.make_ustx(data, str(ustx))
         dst = OUTDIR / f'绮萱-{name}.wav'
-        shutil.copy2(src, dst)
+        try:
+            render.render(str(ustx), str(dst), timeout=300)
+        except Exception as e:
+            # 渲染失败的信息在 dl/openutau/Logs/ 里，这里只说个大概，别把 traceback 甩给她
+            report(f'这次没唱成：{type(e).__name__} — {str(e)[:160]}\n\n'
+                   f'工程留在 `{ustx}`，日志在 `dl/openutau/Logs/`。过一会儿再点一首也行。')
+            return 1
         secs = sum(d + g for d, g in zip(data['durs'], data['gaps'])) / 480 * 60 / a.bpm
         head = '唱好了。' if scored else '唱好了（这段调是我临时兜底配的，不是照谱唱的）。'
         how = '照你的数字谱唱的' if scored else '给我数字谱就能照你自己的调唱'
@@ -181,7 +187,6 @@ def main():
             f'- 文件：{dst}\n'
             f'- 长短：约 {secs:.1f} 秒，{nchars} 个字，{a.bpm} BPM{extra}\n'
             f'- 谱：{how}\n\n'
-            '想发给主人，就把这个 wav 放进 `房间/微信文件/`，它会自己发出去。'
         )
         return 0
     finally:
