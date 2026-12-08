@@ -422,6 +422,9 @@ window.__ModuleLoader__.load({
 .cc-tree-btn:hover{border-color:var(--cc-line2);color:var(--cc-ink)}
 .cc-tree-btn.on{border-color:var(--cc-accent);color:#eaf0ff;background:rgba(111,141,255,.12)}
 .cc-tree-btn:focus-visible{outline:2px solid var(--cc-accent);outline-offset:1px}
+/* 小树：窗台上那张画本画，iframe 直接嵌进来——不用去找 html、不用想用什么打开 */
+.cc-look{flex:none;height:min(430px,54vh);border-bottom:1px solid var(--cc-line);background:#0f1216}
+.cc-look iframe{display:block;width:100%;height:100%;border:0;background:#0f1216}
 .cc-tree{flex:none;max-height:min(320px,46vh);overflow-y:auto;overflow-x:hidden;padding:12px 20px 14px;
   border-bottom:1px solid var(--cc-line);background:linear-gradient(180deg,rgba(255,255,255,.014),transparent)}
 .cc-t-wrap{min-width:0}
@@ -1656,7 +1659,12 @@ window.__ModuleLoader__.load({
     <div class="cc-sel"><select id="cc-type" aria-label="类型"></select></div>
     <input class="cc-q" id="cc-q" type="search" placeholder="搜正文、文件名…" aria-label="搜索本子" autocomplete="off" spellcheck="false">
     <button class="cc-tree-btn" id="cc-tree-btn" type="button" aria-expanded="false"
-            title="她把房间长成什么样了：多少字、哪儿还在写">长势</button>
+            title="屋里长成什么样了：多少字、哪儿还在写">长势</button>
+    <button class="cc-tree-btn" id="cc-look-btn" type="button" aria-expanded="false"
+            title="窗台上那棵树现在长什么样，每 20 秒自己重画">小树</button>
+  </div>
+  <div class="cc-look" id="cc-look" hidden>
+    <iframe id="cc-look-frame" title="窗台上的小树" loading="lazy"></iframe>
   </div>
   <div class="cc-tree" id="cc-tree" hidden></div>
   <div class="cc-body">
@@ -1700,6 +1708,9 @@ window.__ModuleLoader__.load({
         const diaryEl = $('cc-diary')
         const treeEl = $('cc-tree')
         const treeBtn = $('cc-tree-btn')
+        const lookEl = $('cc-look')
+        const lookBtn = $('cc-look-btn')
+        const lookFrame = $('cc-look-frame')
         const moodEl = $('cc-mood')
         const netEl = $('cc-net')
         const albumEl = $('cc-album')
@@ -1717,6 +1728,7 @@ window.__ModuleLoader__.load({
         let treeData = null
         let treeTimer = 0
         let treeOpen = false
+        let lookOpen = false
         let routineData = null
         let planData = null
         let alarmData = null
@@ -2013,6 +2025,8 @@ window.__ModuleLoader__.load({
           treeEl.hidden = !(notes && treeOpen)
           if (treeTimer) { clearTimeout(treeTimer); treeTimer = 0 }
           if (notes && treeOpen) { loadTree(false); treeTick() }
+          // 「小树」同样挂在本子页：切走就藏起来（iframe 里的页面自己还会转，但看不见就不占地方）。
+          if (lookEl) lookEl.hidden = !(notes && lookOpen)
           moodEl.hidden = tab !== 'mood'
           netEl.hidden = tab !== 'net'
           albumEl.hidden = tab !== 'album'
@@ -2068,6 +2082,25 @@ window.__ModuleLoader__.load({
           }
           if (treeTimer) { clearTimeout(treeTimer); treeTimer = 0 }
           if (treeOpen && tab === 'notes') { loadTree(false); treeTick() }
+          // 两块挤在同一页，开一块就把另一块收起来
+          if (treeOpen && lookOpen) setLookOpen(false)
+        }
+
+        /**
+         * 展开 / 收起窗台上那张画。
+         * 第一次展开才把 iframe 的 src 填上——没点开就不去后端要页面。
+         */
+        function setLookOpen(open) {
+          lookOpen = Boolean(open)
+          if (lookEl) lookEl.hidden = !(lookOpen && tab === 'notes')
+          if (lookBtn) {
+            lookBtn.className = 'cc-tree-btn' + (lookOpen ? ' on' : '')
+            lookBtn.setAttribute('aria-expanded', lookOpen ? 'true' : 'false')
+          }
+          if (lookOpen && lookFrame && !lookFrame.getAttribute('src')) {
+            lookFrame.setAttribute('src', 'tree')
+          }
+          if (lookOpen && treeOpen) setTreeOpen(false)
         }
 
         function treeAgo(ms) {
@@ -5021,6 +5054,7 @@ window.__ModuleLoader__.load({
         $('cc-tab-multi').addEventListener('click', () => setTab('multi'))
         $('cc-tab-world').addEventListener('click', () => setTab('world'))
         if (treeBtn) treeBtn.addEventListener('click', () => setTreeOpen(!treeOpen))
+        if (lookBtn) lookBtn.addEventListener('click', () => setLookOpen(!lookOpen))
         $('cc-close').addEventListener('click', () => close())
 
         /* 正文区的按钮是每次重绘出来的，统一在 mainEl 上代理。 */
