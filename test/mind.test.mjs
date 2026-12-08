@@ -18,24 +18,38 @@ test('四种活儿的体感池都扩到 10 条以上', () => {
   }
 })
 
-test('同一件事两句体感来自前后不同半区，绝不重复', () => {
+test('同一件事里连着几句都不重复，且不按进度取句', () => {
+  for (const kind of Object.keys(MIND)) {
+    const pool = MIND[kind]
+    for (let seed = 0; seed < 20; seed++) {
+      const a = mindAt(kind, 0, seed)
+      const b = mindAt(kind, 1, seed)
+      assert.ok(pool.includes(a) && pool.includes(b), `${kind}#${seed} 出自本池`)
+      assert.notEqual(a, b, `${kind}#${seed} 两句撞了`)
+      // 句子只由 seed 和第几次决定，与进度无关：同一个 nth 永远同一条
+      assert.equal(mindAt(kind, 0, seed), a)
+    }
+  }
+})
+
+test('体感句不再按进度分半区（同一 seed 的第一句不固定在池子前半）', () => {
   for (const kind of Object.keys(MIND)) {
     const pool = MIND[kind]
     const half = Math.floor(pool.length / 2)
-    for (let seed = 0; seed < 20; seed++) {
-      const a = mindAt(kind, 0.34, seed)  // 前半
-      const b = mindAt(kind, 0.68, seed)  // 后半
-      assert.ok(pool.indexOf(a) < half, `${kind}#${seed} 第一句在前半`)
-      assert.ok(pool.indexOf(b) >= half, `${kind}#${seed} 第二句在后半`)
-      assert.notEqual(a, b)
+    const fronts = new Set()
+    for (let seed = 0; seed < 30; seed++) {
+      const i = pool.indexOf(mindAt(kind, 0, seed))
+      fronts.add(i < half ? 'front' : 'back')
     }
+    // seed 一变就该前后都有，说明起点是散开的，不是「一开工必说前半句」
+    assert.equal(fronts.size, 2, `${kind} 起点只落在半边`)
   }
 })
 
 test('不同 seed 能轮换到不同句子（扩充的素材真能用上）', () => {
   for (const kind of Object.keys(MIND)) {
     const seen = new Set()
-    for (let seed = 0; seed < 40; seed++) seen.add(mindAt(kind, 0.34, seed))
+    for (let seed = 0; seed < 40; seed++) seen.add(mindAt(kind, 0, seed))
     assert.ok(seen.size >= 4, `${kind} 前半轮换到 ${seen.size} 种`)
   }
 })
@@ -57,6 +71,22 @@ test('做完的小期望能按 seed 轮换', () => {
 test('念头库扩到 30 条', () => {
   assert.ok(DEFAULT_THOUGHTS.length >= 30, `${DEFAULT_THOUGHTS.length} 条`)
   assert.equal(new Set(DEFAULT_THOUGHTS).size, DEFAULT_THOUGHTS.length, '没有重复')
+})
+
+test('念头池不是清一色想哥哥：大部分句子跟哥哥无关', () => {
+  const aboutHim = DEFAULT_THOUGHTS.filter((t) => t.includes('哥哥'))
+  assert.ok(aboutHim.length <= 8, `提哥哥的有 ${aboutHim.length} 条，太单一`)
+  assert.ok(DEFAULT_THOUGHTS.length - aboutHim.length >= 20, '跟哥哥无关的句子太少')
+  // 至少得各自有「手上的事 / 小东西 / 身体 / 情绪」这几类，不是同一类换了个说法
+  const kinds = [
+    /写到一半|没看完|搁下|材料|那本/,
+    /灰|缺口|窗帘|笔|胶带/,
+    /后背|手凉|眼睛|困/,
+    /烦|空|堵|没劲|想哭/,
+  ]
+  for (const re of kinds) {
+    assert.ok(DEFAULT_THOUGHTS.some((t) => re.test(t)), `缺一类：${re}`)
+  }
 })
 
 test('回看句式扩到 8 条', () => {
@@ -92,10 +122,11 @@ test('自定义句子池生效，留空回退内置，且不串类', () => {
     write: { mid: ['我自己的一句A', '我自己的一句B'], done: ['写完了想歇会儿'] },
     bili: { mid: [] }, // 空=用内置
   })
-  assert.equal(mindAt('write', 0.3, 0, pools), '我自己的一句A')
+  assert.equal(mindAt('write', 0, 0, pools), '我自己的一句A')
+  assert.equal(mindAt('write', 1, 0, pools), '我自己的一句B')
   assert.equal(afterText('write', 0, pools), '写完了想歇会儿')
-  assert.ok(MIND.bili.includes(mindAt('bili', 0.3, 0, pools)), 'bili 空池回退内置')
-  assert.ok(MIND.cook.includes(mindAt('cook', 0.3, 0, pools)), '没写的类回退内置')
+  assert.ok(MIND.bili.includes(mindAt('bili', 0, 0, pools)), 'bili 空池回退内置')
+  assert.ok(MIND.cook.includes(mindAt('cook', 0, 0, pools)), '没写的类回退内置')
 })
 
 test('自定义句子池写盘后读回，样式清洗', () => {

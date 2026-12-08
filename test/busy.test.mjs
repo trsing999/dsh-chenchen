@@ -8,9 +8,9 @@ test('四种活儿都有体感池和做完的小期望', () => {
   for (const kind of Object.keys(KINDS)) {
     assert.ok(Array.isArray(MIND[kind]) && MIND[kind].length >= 2, `${kind} 体感池`)
     assert.ok(Array.isArray(AFTER[kind]) && AFTER[kind].length >= 2, `${kind} 期望池`)
-    for (const r of [0, 0.34, 0.68, 0.99]) {
-      const feel = mindAt(kind, r)
-      assert.ok(MIND[kind].includes(feel), `${kind}@${r} 出自本池`)
+    for (const nth of [0, 1, 2]) {
+      const feel = mindAt(kind, nth)
+      assert.ok(MIND[kind].includes(feel), `${kind}#${nth} 出自本池`)
     }
     assert.ok(AFTER[kind].includes(afterText(kind, 999)), `${kind} 期望出自本池`)
   }

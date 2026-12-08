@@ -1802,7 +1802,8 @@ window.__ModuleLoader__.load({
           const bits = []
           if (item.date) bits.push(esc(item.date))
           if (item.hasHead && item.weight) bits.push('重要度 ' + esc(item.weight))
-          if (item.seen) bits.push('翻到 ' + esc(item.seen) + ' 次')
+          if (item.seen) bits.push('她翻过 ' + esc(item.seen) + ' 次')
+          if (item.viewed) bits.push('你看过 ' + esc(item.viewed) + ' 次')
           if (item.size) bits.push(esc(kb(item.size)))
           if (!item.hasHead && effectiveType(item) !== '别的') bits.push('推断：' + esc(effectiveType(item)))
           const meta = item.meta && item.meta.refs
@@ -3266,7 +3267,7 @@ window.__ModuleLoader__.load({
               + '<span>' + esc(node.type) + ' · ' + esc(node.date) + ' · ' + esc(node.chars) + ' 字</span>'
               + (node.memory
                 ? '<em>' + esc(node.excerpt || '') + '</em>'
-                : '<span>翻到 ' + esc(node.seen) + ' 次'
+                : '<span>她翻过 ' + esc(node.seen) + ' 次'
                   + (node.ageDays ? ' · ' + esc(node.ageDays) + ' 天前' : ' · 今天写的') + '</span>')
             tip.classList.add('on')
           }

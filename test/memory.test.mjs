@@ -161,3 +161,25 @@ test('认出她自己的念头：source 记号与【我的时间】头', () => {
   assert.equal(isSelfThought('你今天早点睡'), false)
   assert.equal(isSelfThought(''), false)
 })
+
+test('他交代的事也记下来，纯状态和错例不记', () => {
+  const one = (t) => extractFacts([t]).map((f) => f.text)
+  assert.deepEqual(one('你别老熬夜了'), ['约定：你别老熬夜了'])
+  assert.deepEqual(one('记得吃饭'), ['约定：记得吃饭'])
+  assert.deepEqual(one('你要早点睡'), ['约定：你要早点睡'])
+  assert.deepEqual(one('早点睡'), ['约定：早点睡'])
+  // 下面这些要么不是交代，要么只有个祈使头说不清干吗
+  for (const t of ['别人都这样', '你要求太高了', '你别', '记得', '今天累死我了', '我不太想聊这个']) {
+    assert.deepEqual(one(t), [], `不该记：${t}`)
+  }
+})
+
+test('一批超过八行不再被悄悄砍掉', () => {
+  reset()
+  const lines = Array.from({ length: 12 }, (_, i) => `第${i + 1}句：这句得留住`)
+  const r = writeMemory({ sessionId: 'long-batch', lines, now: NOW })
+  assert.equal(r.ok, true)
+  const ep = readFileSync(join(ROOT, 'episodes', '2026-12-07-long-batch.md'), 'utf8')
+  assert.equal(ep.includes('第12句'), true, '第 9 行往后被 slice 掉了')
+  reset()
+})
