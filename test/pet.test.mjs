@@ -44,9 +44,9 @@ process.env.DSH_HOME = SANDBOX
 // conf.petAssets 是 findPetAssets 的第一优先，双保险：profiles 扫不到也能认出动作。
 const CONF = realConfig ? { petAssets: realConfig } : {}
 
-const { ALIASES, act, animNames, candidatePorts, endpoint, matchAnim, stripJsonComments, startActivity } = await import(
-  '../lib/pet.js'
-)
+const petMod = await import('../lib/pet.js')
+const { ALIASES, act, animNames, candidatePorts, endpoint, looksLikeWrap, matchAnim, stripJsonComments, startActivity } = petMod
+const { ACTIVITIES } = petMod.__test__
 
 test('动作清单读得到，且和菜单里点得到的一致', () => {
   const names = animNames(CONF)
@@ -116,4 +116,18 @@ test('没有的那种活动直接拒绝，不会装作安排上了', () => {
   const r = startActivity({}, '跑马拉松')
   assert.equal(r.ok, false)
   assert.match(r.text, /没有这种活动/u)
+})
+
+test('收工是单独一段，不是睡觉——她收手时不该说「我睡啦」', () => {
+  assert.ok(ACTIVITIES.wrap, 'wrap 得在活动表里')
+  assert.equal(ACTIVITIES.wrap.label, '收工')
+  const names = ACTIVITIES.wrap.steps.map((s) => s.name)
+  assert.equal(names.includes('睡觉-开始'), false, '收工不许用睡觉那套动画')
+  assert.equal(names.at(-1), 'idle', '演完回待机，人还醒着')
+  for (const w of ['收工', '歇一会儿', '歇会', '歇一下', '告一段落', '不折腾了']) {
+    assert.equal(looksLikeWrap(w), true, `${w} 该认成收工`)
+  }
+  for (const w of ['跳舞', '收红包', '散步', '睡啦']) {
+    assert.equal(looksLikeWrap(w), false, `${w} 不该认成收工`)
+  }
 })
