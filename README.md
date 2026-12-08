@@ -152,6 +152,8 @@ npm install dsh-chenchen
 
 现在 `resetWorld` 在擦之前用 `readRoutine` 记下 `sleepAt/wakeAt`，擦完用 `writeRoutine` 写回三处：`proactive.quietHours`、`chenchen.json` 的 `wakeTime`、人设 body 里那行「作息：」。只在 `persona` / `settings` 两栏被选中时才写，只清日志或记忆不会凭空多出一份人设文件。`manifest.json` 里记一条 `routine`，放回存档时能对上。
 
+**窗台上的小树也不跟**：`小树.py` 原地不动（它就是那棵树），`小树.json` 换一盆新土（`种下` = 重开那天、`浇水` 清空），`小树.md` 由脚本重画成一颗籽。勾「本子」或「她的物件」任意一栏都会清它的账——她的字两边都有，只清一边等于没清；清之前的盆和页照样进 `_重开-*/`，放回去能连树带记忆一起回来。`~/.dsh/report/小树.html` 那张快照同时撤掉，免得让人看见上一世的树。脚本跑不起来时手写一页「一颗籽」兜底。
+
 ### 收工不是睡觉
 
 她手里能表达「这轮不折腾了」的动作原来只有 `sleep`，于是每次收手都说成「我睡啦，晚安」——跟她 22:10 的作息一点关系都没有。
