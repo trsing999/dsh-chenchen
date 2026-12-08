@@ -433,8 +433,25 @@ window.__ModuleLoader__.load({
 .cc-tree-btn.on{border-color:var(--cc-accent);color:#eaf0ff;background:rgba(111,141,255,.12)}
 .cc-tree-btn:focus-visible{outline:2px solid var(--cc-accent);outline-offset:1px}
 /* 小树：窗台上那张画本画，iframe 直接嵌进来——不用去找 html、不用想用什么打开 */
-.cc-look{flex:none;height:min(430px,54vh);border-bottom:1px solid var(--cc-line);background:#0f1216}
-.cc-look iframe{display:block;width:100%;height:100%;border:0;background:#0f1216}
+.cc-look{flex:none;height:min(470px,58vh);border-bottom:1px solid var(--cc-line);background:#0f1216;
+  display:flex;flex-direction:column;min-height:0}
+.cc-look iframe{display:block;width:100%;flex:1;min-height:0;border:0;background:#0f1216}
+.cc-look-bar{flex:none;display:flex;align-items:center;gap:8px;padding:8px 14px;
+  border-bottom:1px solid var(--cc-line);background:var(--cc-bg2)}
+.cc-look-note{flex:0 1 260px;min-width:120px;height:26px;padding:0 9px;border-radius:7px;
+  border:1px solid var(--cc-line);background:var(--cc-bg);color:var(--cc-ink);font-size:11.5px;
+  font-family:inherit;outline:none}
+.cc-look-note:focus{border-color:var(--cc-accent)}
+.cc-look-act{height:26px;padding:0 11px;border-radius:7px;border:1px solid var(--cc-line);
+  background:var(--cc-bg3);color:var(--cc-ink);font-size:11.5px;font-family:inherit;cursor:pointer}
+.cc-look-act:hover:not(:disabled){border-color:var(--cc-line2);color:#eaf0ff}
+.cc-look-act:disabled{opacity:.42;cursor:default}
+.cc-look-act.water{border-color:rgba(91,224,138,.34);color:#cdeed9}
+.cc-look-act.prune{border-color:rgba(226,170,90,.34);color:#f0d3a6}
+.cc-look-say{min-width:0;font-size:11px;color:var(--cc-ink3);overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.cc-look-say.bad{color:#f0a58a}
+.cc-look-say.good{color:#9fe0b4}
 .cc-tree{flex:none;max-height:min(320px,46vh);overflow-y:auto;overflow-x:hidden;padding:12px 20px 14px;
   border-bottom:1px solid var(--cc-line);background:linear-gradient(180deg,rgba(255,255,255,.014),transparent)}
 .cc-t-wrap{min-width:0}
@@ -1153,6 +1170,23 @@ window.__ModuleLoader__.load({
         return await getJson(conn.base, '/api/tree', 15000)
       }
 
+      /** 窗台那棵树：现在能不能浇、能不能剪。 */
+      async function getCare() {
+        const conn = await connect(false)
+        return await getJson(conn.base, '/api/tree/care', 8000)
+      }
+
+      /** 浇一次 / 剪一次：真写进它的账本，再让树自己重画。 */
+      async function waterTree(note) {
+        const conn = await connect(false)
+        return await postJson(conn.base, '/api/tree/water', { note }, 20000)
+      }
+
+      async function pruneTree(note) {
+        const conn = await connect(false)
+        return await postJson(conn.base, '/api/tree/prune', { note }, 20000)
+      }
+
       /** 系统推送：读清单 / 存（回顾时间 + 自定义推送）。 */
       async function getPush() {
         const conn = await connect(false)
@@ -1250,7 +1284,7 @@ window.__ModuleLoader__.load({
         getPersona, savePersona, getWorld, resetWorld, restoreArchive, deleteArchive, dayOf, base,
         listDiary, readDiary, getMood, getGraph, getAlbum, getChat, setChat, getBili, biliAction, getDrawer, readDrawer, saveDrawer, deleteDrawer, getIdentity, saveIdentity, saveIdentityPush, getName, saveName,
         getRequests, decideRequest, getPush, savePush, getRoutine, saveRoutine, getPlan, savePlan, getAlarm, saveAlarm, getToolkit, saveToolkit,
-        getMulti, multiAction, getTree,
+        getMulti, multiAction, getTree, getCare, waterTree, pruneTree,
       }
     })
 
@@ -1674,6 +1708,13 @@ window.__ModuleLoader__.load({
             title="窗台上那棵树现在长什么样，每 20 秒自己重画">小树</button>
   </div>
   <div class="cc-look" id="cc-look" hidden>
+    <div class="cc-look-bar">
+      <input class="cc-look-note" id="cc-look-note" type="text" maxlength="120"
+             placeholder="跟它说一句（可不填）" aria-label="跟树说一句" autocomplete="off" spellcheck="false">
+      <button class="cc-look-act water" id="cc-look-water" type="button">浇一次</button>
+      <button class="cc-look-act prune" id="cc-look-prune" type="button">剪一次</button>
+      <span class="cc-look-say" id="cc-look-say"></span>
+    </div>
     <iframe id="cc-look-frame" title="窗台上的小树" loading="lazy"></iframe>
   </div>
   <div class="cc-tree" id="cc-tree" hidden></div>
@@ -1721,6 +1762,10 @@ window.__ModuleLoader__.load({
         const lookEl = $('cc-look')
         const lookBtn = $('cc-look-btn')
         const lookFrame = $('cc-look-frame')
+        const lookNote = $('cc-look-note')
+        const lookWater = $('cc-look-water')
+        const lookPrune = $('cc-look-prune')
+        const lookSay = $('cc-look-say')
         const moodEl = $('cc-mood')
         const netEl = $('cc-net')
         const albumEl = $('cc-album')
@@ -2107,10 +2152,76 @@ window.__ModuleLoader__.load({
             lookBtn.className = 'cc-tree-btn' + (lookOpen ? ' on' : '')
             lookBtn.setAttribute('aria-expanded', lookOpen ? 'true' : 'false')
           }
-          if (lookOpen && lookFrame && !lookFrame.getAttribute('src')) {
-            lookFrame.setAttribute('src', 'tree')
+          if (lookOpen) {
+            // 宿主的页面在 dsh-app://app 下，写相对路径会被解析成 dsh-app://app/tree，
+            // 那是个空白页——所以这里必须拼成后端那条真路由。
+            if (lookFrame && !lookFrame.getAttribute('src')) lookReload()
+            loadCare()
           }
           if (lookOpen && treeOpen) setTreeOpen(false)
+        }
+
+        function lookSayText(text, kind) {
+          if (!lookSay) return
+          lookSay.textContent = text || ''
+          lookSay.className = 'cc-look-say' + (kind ? ' ' + kind : '')
+        }
+
+        /** 让 iframe 重新要一遍页面（带时间戳，绕开缓存）。 */
+        function lookReload() {
+          if (!lookFrame) return
+          const base = (typeof api.base === 'function' && api.base()) || '/dsh-chenchen/room-view'
+          lookFrame.setAttribute('src', base + '/tree?v=' + Date.now())
+        }
+
+        /** 把「能不能浇 / 能不能剪」落到两个按钮上。 */
+        function applyCare(care) {
+          if (!care) return
+          if (lookWater) {
+            // 浇过还能点：一天只长一次，但话照样能补到今天的叶子上。
+            lookWater.textContent = care.wateredToday ? '补一句' : '浇一次'
+            lookWater.title = care.wateredToday
+              ? '今天已经浇过，长不了了；再点只把这句话记到今天的叶子上'
+              : '浇一次，树上多一片叶子'
+          }
+          if (lookPrune) {
+            lookPrune.disabled = !care.canPrune
+            lookPrune.title = care.pruneWhy || '剪一次：剪掉几片老叶，浇过的水一条不少'
+          }
+        }
+
+        async function loadCare() {
+          try {
+            const data = await api.getCare()
+            applyCare(data)
+            if (data && data.wateredToday) {
+              lookSayText(`今天浇过了 · 一共 ${data.n} 次水 · 第 ${data.day} 天`, '')
+            }
+          } catch {
+            /* 读不到就不拦着；真点了再报 */
+          }
+        }
+
+        /** 浇一次 / 剪一次：后端写账、树自己重画，然后这里立刻换一张。 */
+        async function treeCare(kind) {
+          const btn = kind === 'water' ? lookWater : lookPrune
+          if (!btn || btn.disabled) return
+          const note = lookNote ? lookNote.value.trim() : ''
+          btn.disabled = true
+          lookSayText(kind === 'water' ? '浇水中…' : '剪枝中…')
+          try {
+            const out = kind === 'water' ? await api.waterTree(note) : await api.pruneTree(note)
+            applyCare(out && out.care)
+            lookSayText((out && out.said) || '好了', 'good')
+            if (lookNote) lookNote.value = ''
+            lookReload()
+          } catch (error) {
+            const data = error && error.data
+            if (data && data.care) applyCare(data.care)
+            const msg = (data && data.error) || (error && error.message) || '没成'
+            lookSayText(msg, 'bad')
+            if (!data || !data.care) loadCare()
+          }
         }
 
         function treeAgo(ms) {
@@ -5091,6 +5202,8 @@ window.__ModuleLoader__.load({
         $('cc-tab-world').addEventListener('click', () => setTab('world'))
         if (treeBtn) treeBtn.addEventListener('click', () => setTreeOpen(!treeOpen))
         if (lookBtn) lookBtn.addEventListener('click', () => setLookOpen(!lookOpen))
+        if (lookWater) lookWater.addEventListener('click', () => treeCare('water'))
+        if (lookPrune) lookPrune.addEventListener('click', () => treeCare('prune'))
         $('cc-close').addEventListener('click', () => close())
 
         /* 正文区的按钮是每次重绘出来的，统一在 mainEl 上代理。 */
