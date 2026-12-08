@@ -373,6 +373,16 @@ window.__ModuleLoader__.load({
 .cc-plan-on{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--cc-ink2);cursor:pointer}
 .cc-plan-on input{width:15px;height:15px;cursor:pointer;accent-color:var(--cc-accent)}
 .cc-plan-note{margin-top:10px;font-size:11px;line-height:1.75;color:var(--cc-ink3)}
+/* 规划到底会不会推：一行摊开说，省得写了没收到只能猜 */
+.cc-plan-state{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 12px;
+  padding:9px 11px;border:1px solid var(--cc-line);border-radius:10px;background:var(--cc-bg2);font-size:11.5px}
+.cc-plan-state b{font-weight:600;color:var(--cc-ink);flex:none}
+.cc-plan-state span{color:var(--cc-ink2);min-width:0}
+.cc-plan-state i{margin-left:auto;flex:none;font-style:normal;font-family:var(--cc-mono);font-size:10.5px;color:var(--cc-ink3)}
+.cc-plan-state.s-empty,.cc-plan-state.s-off,.cc-plan-state.s-quiet{border-color:rgba(226,150,90,.38)}
+.cc-plan-state.s-empty b,.cc-plan-state.s-off b,.cc-plan-state.s-quiet b{color:#f0c49a}
+.cc-plan-state.s-due{border-color:rgba(91,224,138,.4)}
+.cc-plan-state.s-due b{color:#a8edc2}
 /* 她自己用 plan_next 定的安排：显示在规划页，哥哥可改/删/新增 */
 .cc-plan-alarm .t small{color:var(--cc-ink3)}
 .cc-alarm-live{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 12px;margin-bottom:12px;
@@ -2556,6 +2566,32 @@ window.__ModuleLoader__.load({
           head.innerHTML = '<div><b>规划</b><div class="cc-hint">你写的她看得到——保存后会放到她屋里的「今天想做的」。'
             + '到点那句提醒，是她自己冒出来的念头，不会露出后台。</div></div>'
           planEl.appendChild(head)
+
+          // 「到底会不会推」摊开说：空内容 / 关着 / 今天提过了 / 还没到点 / 到点了在等。
+          // 之前这里什么都不说，写了没收到只能猜。
+          const st = planData.status && typeof planData.status === 'object' ? planData.status : null
+          if (st) {
+            const bar = document.createElement('div')
+            bar.className = 'cc-plan-state s-' + esc(st.state || 'waiting')
+            const tip = {
+              off: '关着',
+              empty: '还没内容',
+              quiet: '和静默撞了',
+              fired: '今天提过了',
+              waiting: '排上了',
+              due: '到点了，等下一轮',
+            }[st.state] || ''
+            let when = ''
+            if (st.nextAt) {
+              const d = new Date(st.nextAt)
+              if (!Number.isNaN(d.getTime())) {
+                when = d.toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+              }
+            }
+            bar.innerHTML = '<b>' + esc(tip) + '</b><span>' + esc(st.note || '') + '</span>'
+              + (when ? '<i>下次 ' + esc(when) + '</i>' : '')
+            planEl.appendChild(bar)
+          }
 
           const wrap = document.createElement('div')
           wrap.className = 'cc-plan-wrap'
