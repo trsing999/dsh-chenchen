@@ -136,6 +136,22 @@ test('同一天再来一批只往后补，不把上午的话冲掉', () => {
   const ep = readFileSync(join(ROOT, 'episodes', '2026-12-07-same-day.md'), 'utf8')
   assert.equal(ep.includes('有窗的屋子'), true)
   assert.equal(ep.includes('十点睡'), true)
+  // 每一批都带自己的时间标题，否则上午下午连成一片
+  const stamps = ep.match(/^### \d{2}:\d{2}$/gmu) || []
+  assert.equal(stamps.length, 2)
+  // 头部 updatedAt 跟着最后一次写，不再停在这一天的第一句
+  assert.equal(ep.includes(`updatedAt: ${new Date(NOW + 90 * 60 * 1000).toISOString()}`), true)
+  reset()
+})
+
+test('同一分钟里连着写，不重复堆时间标题', () => {
+  reset()
+  writeMemory({ sessionId: 'minute', lines: ['第一句'], now: NOW })
+  writeMemory({ sessionId: 'minute', lines: ['第二句'], now: NOW + 20_000 })
+  const ep = readFileSync(join(ROOT, 'episodes', '2026-12-07-minute.md'), 'utf8')
+  assert.equal((ep.match(/^### \d{2}:\d{2}$/gmu) || []).length, 1)
+  assert.equal(ep.includes('第一句'), true)
+  assert.equal(ep.includes('第二句'), true)
   reset()
 })
 
