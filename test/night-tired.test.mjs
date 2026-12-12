@@ -118,11 +118,28 @@ test('配置读写：夜里那套存得下，面板老版本保存也不会把�
   assert.deepEqual(again.thoughts, ['白天换个说法'])
 })
 
+test('夜里和疲劳的次数可从面板改，填 0 就关掉', () => {
+  const win = nightWindow(at(23, 0), '21:30', '09:30')
+  const mid = win.startMs + 5 * HOUR
+  const base = { nightKey: win.key, nightCount: 2, nightAt: '', nightNextAt: '' }
+  assert.equal(shouldSpeakAtNight(base, mid, win, 3).go, true, '额度调到 3 次，第三次能醒')
+  assert.equal(shouldSpeakAtNight(base, mid, win, 2).go, false, '还是 2 次就满了')
+  assert.equal(shouldSpeakAtNight(base, mid, win, 0).go, false, '0 = 夜里不醒')
+
+  const tiredRanges = { ranges: ['14:00-15:00'], rest: [], working: [] }
+  const st = { tiredKey: '2026-12-08#0', tiredCount: 1 }
+  assert.equal(tiredVerdict(tiredRanges, st, at(14, 20, 8), 2).go, true)
+  assert.equal(tiredVerdict(tiredRanges, st, at(14, 20, 8), 1).go, false)
+  assert.equal(tiredVerdict(tiredRanges, st, at(14, 20, 8), 0).go, false, '0 = 关掉疲劳时段')
+  // 老状态没有 tiredCount，仍按「一段一次」算
+  assert.equal(tiredVerdict(tiredRanges, { tiredKey: '2026-12-08#0' }, at(14, 20, 8), 1).go, false)
+})
+
 test('状态里那几个夜晚/疲劳字段读得回来', () => {
   const st = {
     lastAt: '', talkedAt: '', nextDueAt: '', todayKey: '2026-12-08', todayCount: 0, thoughtIndex: 0,
     nightKey: '2026-12-08', nightCount: 1, nightAt: '2026-12-08T23:50:00', nightNextAt: '', nightIndex: 3,
-    tiredKey: '2026-12-08#0', tiredIndex: 2,
+    tiredKey: '2026-12-08#0', tiredCount: 2, tiredIndex: 2,
   }
   writeState(st, H)
   const back = readState(H)
@@ -130,6 +147,7 @@ test('状态里那几个夜晚/疲劳字段读得回来', () => {
   assert.equal(back.nightCount, 1)
   assert.equal(back.nightIndex, 3)
   assert.equal(back.tiredKey, '2026-12-08#0')
+  assert.equal(back.tiredCount, 2)
   assert.equal(back.tiredIndex, 2)
   // 约的醒点落在窗口里，不会约到刚躺下或快起床
   const win = nightWindow(at(23, 0), '21:30', '09:30')

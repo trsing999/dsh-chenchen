@@ -313,6 +313,18 @@ window.__ModuleLoader__.load({
 .cc-push-mind-rows{display:flex;gap:18px;flex-wrap:wrap}
 .cc-push-mind-rows label{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--cc-ink)}
 .cc-push-mind-rows input[type=checkbox]{width:14px;height:14px;cursor:pointer;accent-color:var(--cc-accent)}
+/* 由此及彼的联想：额度、冷却、素材来源与形状 */
+.cc-push-assoc{max-width:780px;margin-bottom:16px;padding:12px 14px;border:1px solid var(--cc-line);
+  border-radius:10px;background:var(--cc-bg2)}
+.cc-push-assoc-nums{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:10px}
+.cc-push-assoc-nums label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--cc-ink)}
+.cc-push-assoc-nums input[type=number]{width:62px;padding:4px 6px;border:1px solid var(--cc-line);
+  border-radius:6px;background:var(--cc-bg);color:var(--cc-ink);font-size:12px}
+.cc-push-assoc .cc-sub{font-size:11.5px;color:var(--cc-ink3);margin:9px 0 6px}
+.cc-push-assoc-prev{margin-top:10px;padding-top:9px;border-top:1px solid var(--cc-line)}
+.cc-push-assoc-prev summary{font-size:11.5px;color:var(--cc-accent);cursor:pointer}
+.cc-push-assoc-prev div{font-size:11.5px;color:var(--cc-ink3);line-height:1.6;padding:2px 0 2px 12px}
+.cc-push-assoc-prev b{color:var(--cc-ink2);font-weight:500}
 .cc-push-mind-toggle{margin-top:9px;font-size:11.5px;color:var(--cc-accent);cursor:pointer;
   background:none;border:none;padding:0;text-decoration:underline}
 .cc-push-pools{margin-top:10px;padding-top:10px;border-top:1px solid var(--cc-line);display:none}
@@ -408,6 +420,7 @@ window.__ModuleLoader__.load({
 .cc-m-name{font-size:12px;color:#eaf0fb;font-weight:600}
 .cc-m-name small{margin-left:6px;font-weight:400;color:var(--cc-ink3)}
 .cc-m-rel{margin-top:5px;font-size:11px;color:var(--cc-ink3)}
+.cc-m-unread{display:inline-block;margin-top:5px;padding:2px 8px;border-radius:10px;background:#5a2230;color:#ff8fa3;font-size:11px;font-weight:600}
 .cc-m-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .cc-m-btns button,.cc-m-go{height:27px;padding:0 10px;cursor:pointer;border:1px solid var(--cc-line2);
   border-radius:7px;background:var(--cc-bg3);color:var(--cc-ink2);font-size:11px}
@@ -448,6 +461,15 @@ window.__ModuleLoader__.load({
   border:1px solid var(--cc-line);background:var(--cc-bg3);font-size:11.5px;color:var(--cc-ink)}
 .cc-t-chip i{font-family:var(--cc-mono);font-style:normal;font-size:10px;color:var(--cc-ink3)}
 .cc-t-chip.live{border-color:rgba(91,224,138,.42);color:#d8f7e4}
+.cc-t-chip.thing{border-color:rgba(120,160,255,.4)}
+.cc-t-act{flex:0 0 auto;border:0;border-radius:4px;padding:1px 5px;background:var(--cc-bg3);
+  color:var(--cc-ink3);font-size:10px;line-height:1.5;cursor:pointer}
+.cc-t-act:hover{background:var(--cc-bg2);color:var(--cc-ink)}
+.cc-t-act.del:hover{color:#ff9d9d}
+.cc-t-chip .cc-t-live{width:5px;height:5px}
+.cc-t-release{margin-top:8px;border:1px solid var(--cc-line);border-radius:6px;padding:3px 8px;
+  background:var(--cc-bg3);color:var(--cc-ink3);font-size:10.5px;cursor:pointer}
+.cc-t-release:hover{color:var(--cc-ink);border-color:var(--cc-ink3)}
 .cc-t-rows{display:flex;flex-direction:column;gap:1px}
 .cc-t-row{display:flex;align-items:center;gap:7px;height:23px;border-radius:6px;padding-right:6px;font-size:12px}
 .cc-t-row:hover{background:var(--cc-bg2)}
@@ -650,6 +672,10 @@ window.__ModuleLoader__.load({
 .cc-a-hero-m{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:9px;
   font-size:11.5px;line-height:1.6;color:var(--cc-ink2)}
 .cc-a-hero-m>b{font-weight:500;color:var(--cc-ink)}
+.cc-a-home{margin-top:14px;padding:12px;border:1px solid var(--cc-line2);border-radius:12px;background:var(--cc-bg2)}
+.cc-a-home>b{display:block;font-size:13px;font-weight:500;color:var(--cc-ink);margin-bottom:9px}
+.cc-a-home img{display:block;max-width:100%;max-height:min(46vh,460px);margin:0 auto;border-radius:8px;object-fit:contain}
+.cc-a-home>span{display:block;margin-top:9px;font-size:11px;line-height:1.6;color:var(--cc-ink3)}
 .cc-a-x{margin-left:auto;padding:4px 9px;cursor:pointer;border:1px solid var(--cc-line2);border-radius:7px;
   background:transparent;color:var(--cc-ink3);font:inherit;font-size:11px}
 .cc-a-x:hover{color:var(--cc-ink)}
@@ -884,7 +910,21 @@ window.__ModuleLoader__.load({
         { base: 'http://127.0.0.1:18764', label: '127.0.0.1:18764' },
       ]
 
+      // 独立面板：服务端产出的单页会置 window.__ccSolo，读的是别的世界，可改她自己那间。
+      const SOLO = (typeof window !== 'undefined' && window.__ccSolo && typeof window.__ccSolo === 'object')
+        ? window.__ccSolo : null
+
       let picked = null
+      // 面板「看谁的房间」：默认看当前在线那个她；切到别的世界只是在读那边，
+      // 不改 DSH 的在线世界、身体和推送。base 尾部拼 /w/<world> 让服务端换房间根。
+      // 存 localStorage：切换后重载面板，所有页签缓存一起按新房间重建。
+      const VIEW_KEY = 'cc-view-world'
+      let viewWorld = ''
+      // 2026-12-11：「看她房间」已改成开独立页，普通面板不再有「半切到别的世界」的入口。
+      // 启动就清掉旧版残留，免得重启后江晚汐的主面板反过来读成妹妹的房间。
+      try { localStorage.removeItem(VIEW_KEY) } catch { /* 隐私模式忽略 */ }
+      // 独立页世界由地址写死，不看 localStorage，也不让 setViewWorld 改走。
+      if (SOLO) viewWorld = String(SOLO.world || '').replace(/[^A-Za-z0-9_-]/gu, '').toLowerCase()
 
       async function call(base, path, init, ms) {
         const ctrl = new AbortController()
@@ -915,21 +955,44 @@ window.__ModuleLoader__.load({
       }
 
       const getJson = (base, path, ms) => call(base, path, { headers: { Accept: 'application/json' } }, ms)
-      const postJson = (base, path, payload, ms) => call(base, path, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(payload || {}),
-      }, ms)
+      // 所有面板写请求都亮身份牌：相对路径经宿主代理时 Origin 会丢，后端靠这个头
+      // 认出是面板自己发的，不再当成外部脚本索要令牌（改名、改人设就卡在这里）。
+      const PANEL_HEADER = 'x-dsh-panel'
+      // 独立面板：只挡「会写到姐姐/全局」的请求，放「只写她自己房间」的。
+      // 2026-12-11 从全只读改成按接口分：
+      //  - 房间正文（本子/抽屉）和人设底稿，写的是她自己那间，放行；
+      //  - 重开三件套后端强制 localOnly，只清她自己那间；
+      //  - 其余（改名/推送/性格/B站/聊天/工具柜/街坊…）都是姐姐那份共用的，挡下。
+      const SOLO_WRITES = [
+        '/api/world/reset', '/api/world/restore', '/api/world/delete',
+        '/api/save', '/api/head', '/api/create', '/api/delete',
+        '/api/drawer', '/api/drawer/delete',
+        '/api/identity',
+      ]
+      const postJson = (base, path, payload, ms) => {
+        if (SOLO && SOLO_WRITES.indexOf(path) < 0) {
+          const err = new Error('这一项是姐姐那份共用的，不能从这里改。她自己房间里的东西可以直接改。')
+          err.readOnly = true
+          return Promise.reject(err)
+        }
+        return call(base, path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json', [PANEL_HEADER]: '1' },
+          body: JSON.stringify(payload || {}),
+        }, ms)
+      }
 
       async function connect(force) {
         if (picked && !force) return picked
         const errors = []
         for (const source of SOURCES) {
+          // 看别的世界：探活也走带前缀的路径，服务端会换房间根。
+          const base = viewWorld ? source.base + '/w/' + viewWorld : source.base
           try {
-            const data = await getJson(source.base, '/api/list', 2000)
+            const data = await getJson(base, '/api/list', 2000)
             if (data && data.ok && Array.isArray(data.items)) {
               // 探活那一次已经把列表取回来了，存下来给 loadAll 用，省掉一次重复请求。
-              picked = { base: source.base, label: source.label, types: data.types || [], payload: data }
+              picked = { base, baseRaw: source.base, label: source.label, types: data.types || [], payload: data }
               return picked
             }
             errors.push(source.label + ': 返回格式不对')
@@ -942,6 +1005,20 @@ window.__ModuleLoader__.load({
         fail.detail = errors.join(' / ')
         throw fail
       }
+
+      /** 切到别的世界看房间（纯查看）；传空串回到当前在线的她。 */
+      async function setViewWorld(world) {
+        if (SOLO) return picked   // 独立页锁死自己的世界，不给切回当前在线那个她
+        viewWorld = String(world || '').replace(/[^A-Za-z0-9_-]/gu, '').toLowerCase()
+        try {
+          if (viewWorld) localStorage.setItem(VIEW_KEY, viewWorld)
+          else localStorage.removeItem(VIEW_KEY)
+        } catch { /* 隐私模式忽略 */ }
+        picked = null
+        return await connect(true)
+      }
+
+      function currentViewWorld() { return viewWorld }
 
       function dayOf(item) {
         if (item && item.date) return String(item.date).slice(0, 10)
@@ -1153,6 +1230,18 @@ window.__ModuleLoader__.load({
         return await getJson(conn.base, '/api/tree', 15000)
       }
 
+      /** 长势的按住/真删：暂停文件、真删文件、销掉进行中那件事的账。 */
+      async function treeAction(payload) {
+        const conn = await connect(false)
+        return await postJson(conn.base, '/api/tree/action', payload, 20000)
+      }
+
+      /** 书架：每本写到哪、真素材当由头。只读，正文归她自己写。 */
+      async function getBook() {
+        const conn = await connect(false)
+        return await getJson(conn.base, '/api/book', 10000)
+      }
+
       /** 系统推送：读清单 / 存（回顾时间 + 自定义推送）。 */
       async function getPush() {
         const conn = await connect(false)
@@ -1250,7 +1339,8 @@ window.__ModuleLoader__.load({
         getPersona, savePersona, getWorld, resetWorld, restoreArchive, deleteArchive, dayOf, base,
         listDiary, readDiary, getMood, getGraph, getAlbum, getChat, setChat, getBili, biliAction, getDrawer, readDrawer, saveDrawer, deleteDrawer, getIdentity, saveIdentity, saveIdentityPush, getName, saveName,
         getRequests, decideRequest, getPush, savePush, getRoutine, saveRoutine, getPlan, savePlan, getAlarm, saveAlarm, getToolkit, saveToolkit,
-        getMulti, multiAction, getTree,
+        getMulti, multiAction, getTree, getBook, treeAction,
+        setViewWorld, currentViewWorld,
       }
     })
 
@@ -1490,6 +1580,12 @@ window.__ModuleLoader__.load({
       const ALL = '全部'
       const TYPES = ['约定', '心情', '账', '梦', '事', '日记', '我', '别的']
 
+      // 独立面板模式：服务端为别的世界产出的单页会置 window.__ccSolo。
+      // 只显示自己的页签、不显示悬浮入口（页面直接展开）、共用项只读、锁定查看世界不切走。
+      const SOLO = (typeof window !== 'undefined' && window.__ccSolo && typeof window.__ccSolo === 'object')
+        ? window.__ccSolo : null
+      const SOLO_TABS = SOLO && Array.isArray(SOLO.tabs) ? SOLO.tabs : ['notes', 'diary', 'mood', 'album', 'drawer', 'identity', 'world']
+
       const TYPE_ORDER = ['约定', '心情', '账', '梦', '事', '日记', '我', '别的']
       const TYPE_CLASS = { 约定: 't1', 心情: 't2', 账: 't3', 梦: 't4', 事: 't5', 日记: 't6', 我: 't7', 记忆: 't8' }
 
@@ -1670,8 +1766,11 @@ window.__ModuleLoader__.load({
     <input class="cc-q" id="cc-q" type="search" placeholder="搜正文、文件名…" aria-label="搜索本子" autocomplete="off" spellcheck="false">
     <button class="cc-tree-btn" id="cc-tree-btn" type="button" aria-expanded="false"
             title="屋里长成什么样了：多少字、哪儿还在写">长势</button>
+    <button class="cc-tree-btn" id="cc-book-btn" type="button" aria-expanded="false"
+            title="书架：每本写到哪，旁边摆着可以接下去写的真素材">书架</button>
   </div>
   <div class="cc-tree" id="cc-tree" hidden></div>
+  <div class="cc-tree" id="cc-book" hidden></div>
   <div class="cc-body">
     <div class="cc-list" id="cc-list"></div>
     <div class="cc-main" id="cc-main"><div class="cc-hint">读本子…</div></div>
@@ -1713,6 +1812,8 @@ window.__ModuleLoader__.load({
         const diaryEl = $('cc-diary')
         const treeEl = $('cc-tree')
         const treeBtn = $('cc-tree-btn')
+        const bookEl = $('cc-book')
+        const bookBtn = $('cc-book-btn')
         const moodEl = $('cc-mood')
         const netEl = $('cc-net')
         const albumEl = $('cc-album')
@@ -1730,6 +1831,9 @@ window.__ModuleLoader__.load({
         let treeData = null
         let treeTimer = 0
         let treeOpen = false
+        let bookData = null
+        let bookOpen = false
+        let bookTimer = 0
         let routineData = null
         let planData = null
         let alarmData = null
@@ -1776,6 +1880,93 @@ window.__ModuleLoader__.load({
           toastEl.className = 'cc-toast on' + (bad ? ' bad' : '')
           clearTimeout(toastTimer)
           toastTimer = setTimeout(() => { toastEl.className = 'cc-toast' }, 2400)
+        }
+
+        // Electron 宿主禁了 window.prompt/confirm（会直接抛 "prompt() is not supported"）。
+        // 手打确认词的活儿改用面板内的输入框，门槛不降、但不碰被禁用的系统弹窗。
+        // 输入对（=== expect）才 resolve 文本，取消/关掉 resolve null。
+        function askWord(label, expect) {
+          return new Promise((resolve) => {
+            const old = document.getElementById('cc-askword-overlay')
+            if (old && old.remove) old.remove()
+            const ov = document.createElement('div')
+            ov.id = 'cc-askword-overlay'
+            ov.style.cssText = 'position:fixed;inset:0;z-index:2147483250;background:rgba(6,8,14,.62);display:flex;align-items:center;justify-content:center'
+            const box = document.createElement('div')
+            box.style.cssText = 'width:min(380px,90vw);background:#151b26;border:1px solid #2c3852;border-radius:12px;padding:20px 22px;box-shadow:0 18px 60px rgba(0,0,0,.5);color:#e8eefa;font:14px -apple-system,"Segoe UI","Microsoft YaHei",sans-serif'
+            const ttl = document.createElement('div')
+            ttl.textContent = label
+            ttl.style.cssText = 'font-weight:600;margin-bottom:14px;line-height:1.5;white-space:pre-line'
+            const inp = document.createElement('input')
+            inp.type = 'text'; inp.autocomplete = 'off'; inp.placeholder = '在这里输入'
+            inp.style.cssText = 'width:100%;box-sizing:border-box;padding:9px 11px;background:#0d1016;border:1px solid #33405c;border-radius:8px;color:#e8eefa;font:14px -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;outline:none'
+            const row = document.createElement('div')
+            row.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;margin-top:16px'
+            const mk = (text, primary) => {
+              const b = document.createElement('button')
+              b.type = 'button'; b.textContent = text
+              b.style.cssText = primary
+                ? 'padding:7px 16px;border:0;border-radius:8px;background:#3f6fe4;color:#fff;cursor:pointer'
+                : 'padding:7px 16px;border:1px solid #33405c;border-radius:8px;background:transparent;color:#c3ccdb;cursor:pointer'
+              return b
+            }
+            const cancel = mk('取消', false), ok = mk('确定', true)
+            row.append(cancel, ok); box.append(ttl, inp, row); ov.append(box)
+            let settled = false
+            const done = (v) => {
+              if (settled) return
+              settled = true
+              if (ov.remove) ov.remove()
+              resolve(v)
+            }
+            cancel.onclick = () => done(null)
+            ok.onclick = () => {
+              if (inp.value === expect) done(inp.value)
+              else { toast('请输入「' + expect + '」', true); inp.focus() }
+            }
+            inp.onkeydown = (ev) => {
+              if (ev.key === 'Enter') ok.onclick()
+              else if (ev.key === 'Escape') done(null)
+            }
+            ov.onclick = (ev) => { if (ev.target === ov) done(null) }
+            document.body.appendChild(ov)
+            setTimeout(() => { try { inp.focus() } catch {} }, 30)
+          })
+        }
+
+        // 同上：Electron 禁了 window.confirm。二选一确认改成面板内的"取消/确定"。
+        function askYesNo(label) {
+          return new Promise((resolve) => {
+            const old = document.getElementById('cc-askword-overlay')
+            if (old && old.remove) old.remove()
+            const ov = document.createElement('div')
+            ov.id = 'cc-askword-overlay'
+            ov.style.cssText = 'position:fixed;inset:0;z-index:2147483250;background:rgba(6,8,14,.62);display:flex;align-items:center;justify-content:center'
+            const box = document.createElement('div')
+            box.style.cssText = 'width:min(360px,90vw);background:#151b26;border:1px solid #2c3852;border-radius:12px;padding:20px 22px;box-shadow:0 18px 60px rgba(0,0,0,.5);color:#e8eefa;font:14px -apple-system,"Segoe UI","Microsoft YaHei",sans-serif'
+            const ttl = document.createElement('div')
+            ttl.textContent = label
+            ttl.style.cssText = 'line-height:1.6'
+            const row = document.createElement('div')
+            row.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;margin-top:18px'
+            const b = (text, primary) => {
+              const x = document.createElement('button')
+              x.type = 'button'; x.textContent = text
+              x.style.cssText = primary
+                ? 'padding:7px 16px;border:0;border-radius:8px;background:#3f6fe4;color:#fff;cursor:pointer'
+                : 'padding:7px 16px;border:1px solid #33405c;border-radius:8px;background:transparent;color:#c3ccdb;cursor:pointer'
+              return x
+            }
+            const cancel = b('取消', false), ok = b('确定', true)
+            row.append(cancel, ok); box.append(ttl, row); ov.append(box)
+            let settled = false
+            const done = (v) => { if (settled) return; settled = true; if (ov.remove) ov.remove(); resolve(v) }
+            cancel.onclick = () => done(false)
+            ok.onclick = () => done(true)
+            ov.onclick = (ev) => { if (ev.target === ov) done(false) }
+            document.body.appendChild(ov)
+            setTimeout(() => { try { ok.focus() } catch {} }, 30)
+          })
         }
 
         function hint(title, detail, withRetry) {
@@ -2006,6 +2197,15 @@ window.__ModuleLoader__.load({
 
         function setTab(name) {
           const tabs = ['notes', 'diary', 'mood', 'net', 'album', 'qq', 'bili', 'drawer', 'identity', 'persona', 'requests', 'push', 'routine', 'plan', 'toolkit', 'multi', 'world']
+          // 独立面板只留自己的页：把不相关的页签按钮从 DOM 拿掉，切换也只能在白名单里。
+          if (SOLO) {
+            for (const key of tabs) {
+              if (SOLO_TABS.indexOf(key) >= 0) continue
+              const el = $('cc-tab-' + key)
+              if (el) el.remove()
+            }
+            if (SOLO_TABS.indexOf(name) < 0) name = SOLO_TABS[0]
+          }
           tab = tabs.indexOf(name) >= 0 ? name : 'notes'
           for (const key of tabs) {
             const el = $('cc-tab-' + key)
@@ -2028,6 +2228,10 @@ window.__ModuleLoader__.load({
           treeEl.style.display = (notes && treeOpen) ? '' : 'none'
           if (treeTimer) { clearTimeout(treeTimer); treeTimer = 0 }
           if (notes && treeOpen) { loadTree(false); treeTick() }
+          // 书架跟长势一样，只是本子页里的一块：切走就收起。
+          bookEl.hidden = !(notes && bookOpen)
+          bookEl.style.display = (notes && bookOpen) ? '' : 'none'
+          if (notes && bookOpen) loadBook(false)
           moodEl.hidden = tab !== 'mood'
           netEl.hidden = tab !== 'net'
           albumEl.hidden = tab !== 'album'
@@ -2119,15 +2323,38 @@ window.__ModuleLoader__.load({
           }
         }
 
+        // 删除要点两下才真删：记下待确认的那个 data-key，再点同一个才发请求。
+        let treeConfirmKey = ''
+        const treeActBtn = (act, key, label) => '<button type="button" class="cc-t-act' + (act === 'delete' ? ' del' : '') + '"'
+          + ' data-act="' + act + '" data-key="' + esc(key) + '" title="' + esc(label) + '">' + esc(label) + '</button>'
+
         function renderTree() {
           if (!treeData) return
           const rows = Array.isArray(treeData.rows) ? treeData.rows : []
           const max = Math.max(1, ...rows.map((r) => Number(r.chars) || 0))
+          // 还在长的文件：每个后面挂「按住 / 删除」。按住的由后端从 growing 里摘走了，
+          // 这里只画还在长的；被按住的那一份在页脚单独报个数，免得以为凭空消失。
           const chips = (treeData.growing || []).map((g) => {
-            const name = String(g.rel || '').split('/').pop()
-            return '<span class="cc-t-chip' + (g.writing ? ' live' : '') + '" title="' + esc(g.rel) + '">'
-              + esc(name) + '<i>' + esc(treeAgo(g.mtime)) + '</i></span>'
+            const rel = String(g.rel || '')
+            const name = rel.split('/').pop()
+            return '<span class="cc-t-chip' + (g.writing ? ' live' : '') + '" title="' + esc(rel) + '">'
+              + esc(name) + '<i>' + esc(treeAgo(g.mtime)) + '</i>'
+              + treeActBtn('pause', rel, '按住')
+              + treeActBtn('delete', rel, treeConfirmKey === 'file:' + rel ? '真删？' : '删除')
+              + '</span>'
           }).join('')
+
+          // 手上正进行的那件事也并到这一栏：它到点会把文件写回来，是「还在长」的根。
+          const thing = treeData.thing
+          const thingChip = thing
+            ? '<span class="cc-t-chip thing' + '" title="' + esc(thing.file || thing.id) + '">'
+              + '<i class="cc-t-live"></i>' + esc(thing.label || '做事')
+              + (thing.file ? '<i>' + esc(String(thing.file).split('/').pop()) + '</i>' : '')
+              + treeActBtn('thing-delete', thing.id, treeConfirmKey === 'thing:' + thing.id ? '销账？' : '销账')
+              + '</span>'
+            : ''
+
+          const pausedCount = Array.isArray(treeData.paused) ? treeData.paused.length : 0
           const list = rows.length
             ? rows.map((r) => {
               const chars = Number(r.chars) || 0
@@ -2150,12 +2377,157 @@ window.__ModuleLoader__.load({
             + '<span>' + (treeData.imgs || 0) + ' 图</span>'
             + (treeData.lastAt ? '<span>最后落笔 ' + esc(treeAgo(treeData.lastAt)) + '</span>' : '')
             + '</div>'
-            + (chips ? '<div class="cc-t-grow"><b>还在长</b>' + chips + '</div>' : '')
+            + ((chips || thingChip) ? '<div class="cc-t-grow"><b>还在长</b>' + thingChip + chips + '</div>' : '')
             + '<div class="cc-t-rows">' + list + '</div>'
-            + '<p class="cc-t-foot">只数不改：这儿是读数，她的字一个都没动过。'
+            + '<p class="cc-t-foot">按住 = 不再算在长、也停掉背后写它的；删除 = 真删、连账一起销。'
+            + (pausedCount ? '　已按住 ' + pausedCount + ' 样，点页脚可放开。' : '')
             + (treeData.truncated ? '（行太多，只画了前 ' + rows.length + ' 行）' : '')
             + '　·　每 20 秒自己数一遍</p>'
+            + (pausedCount ? '<button type="button" class="cc-t-release" id="cc-tree-release">放开按住的（' + pausedCount + '）</button>' : '')
             + '</div>'
+        }
+
+        // 长势栏的事件全走委托：重渲染不丢绑定。
+        if (treeEl && !treeEl.dataset.bound) {
+          treeEl.dataset.bound = '1'
+          treeEl.addEventListener('click', async (ev) => {
+            const btn = ev.target.closest('button.cc-t-act')
+            if (btn) {
+              ev.stopPropagation()
+              const act = btn.dataset.act
+              const key = btn.dataset.key
+              if (!act || !key) return
+              // 删除第一下只变成「真删？」；再点同一个才真发请求。
+              if ((act === 'delete' || act === 'thing-delete') && treeConfirmKey !== key) {
+                treeConfirmKey = key
+                renderTree()
+                setTimeout(() => { if (treeConfirmKey === key) { treeConfirmKey = ''; if (treeData) renderTree() } }, 5000)
+                return
+              }
+              treeConfirmKey = ''
+              try {
+                let payload
+                if (act === 'pause') payload = { action: 'pause', kind: 'file', rel: key }
+                else if (act === 'delete') payload = { action: 'delete', kind: 'file', rel: key }
+                else payload = { action: 'delete', kind: 'thing', id: key }
+                const out = await api.treeAction(payload)
+                if (out && out.ok) loadTree(true)
+                else treeEl.innerHTML = '<div class="cc-hint"><b>没弄成</b><span class="cc-mono">'
+                  + esc(out && out.error ? out.error : '再试一次') + '</span></div>'
+              } catch (error) {
+                treeEl.innerHTML = '<div class="cc-hint"><b>没弄成</b><span class="cc-mono">'
+                  + esc(error && error.message ? error.message : '再试一次') + '</span></div>'
+              }
+              return
+            }
+            if (ev.target.closest('#cc-tree-release')) {
+              ev.stopPropagation()
+              try {
+                for (const key of (treeData.paused || [])) {
+                  const rel = String(key).replace(/^file:/u, '')
+                  if (rel) await api.treeAction({ action: 'pause', kind: 'file', rel, paused: false })
+                }
+                loadTree(true)
+              } catch { /* 放开失败下次再点 */ }
+            }
+          })
+        }
+
+        /** 书架：展开就每 30 秒重读一遍——她可能正在写下一章。 */
+        function bookTick() {
+          bookTimer = setTimeout(() => {
+            bookTimer = 0
+            if (!bookOpen || tab !== 'notes' || bookEl.hidden) return
+            loadBook(true)
+            bookTick()
+          }, 30000)
+        }
+
+        /** 展开 / 收起本子页里的书架块。默认收起，不挡读本子。 */
+        function setBookOpen(open) {
+          bookOpen = Boolean(open)
+          bookEl.hidden = !(bookOpen && tab === 'notes')
+          bookEl.style.display = (bookOpen && tab === 'notes') ? '' : 'none'
+          if (bookBtn) {
+            bookBtn.className = 'cc-tree-btn' + (bookOpen ? ' on' : '')
+            bookBtn.setAttribute('aria-expanded', bookOpen ? 'true' : 'false')
+          }
+          if (bookTimer) { clearTimeout(bookTimer); bookTimer = 0 }
+          if (bookOpen && tab === 'notes') { loadBook(false); bookTick() }
+        }
+
+        async function loadBook(force) {
+          if (bookData && !force) { renderBook(); return }
+          if (!bookData) bookEl.innerHTML = '<div class="cc-hint">看书架…</div>'
+          try {
+            bookData = await api.getBook()
+            renderBook()
+          } catch (error) {
+            if (bookData) return
+            bookEl.innerHTML = '<div class="cc-hint"><b>书架读不出来</b><span class="cc-mono">'
+              + esc(error && error.message ? error.message : '读不到书架') + '</span>'
+              + '<button class="cc-retry" type="button" id="cc-book-retry">再试一次</button></div>'
+            const retry = $('cc-book-retry')
+            if (retry) retry.addEventListener('click', () => loadBook(true))
+          }
+        }
+
+        function renderBook() {
+          if (!bookData) return
+          const books = Array.isArray(bookData.books) ? bookData.books : []
+          const groups = Array.isArray(bookData.seedGroups) ? bookData.seedGroups : []
+          const bookRows = books.length
+            ? books.map((b) => '<div class="cc-t-row dir" title="' + esc(String(b.f || '')) + '"><span class="cc-t-name">'
+              + esc(String(b.title || '一本')) + '</span>'
+              + '<span class="cc-t-meta">'
+              + (b.chapterCount ? b.chapterCount + ' 章' : '')
+              + (b.words ? (b.chapterCount ? ' · ' : '') + b.words + ' 字' : '')
+              + (b.mtime ? ' · ' + esc(treeAgo(b.mtime)) : '')
+              + '</span></div>'
+              + (b.trailing ? '<div class="cc-t-row log" title="停在半句"><span class="cc-t-name">…'
+                + esc(String(b.trailing)) + '</span></div>' : '')).join('')
+            : '<div class="cc-hint">书架上还没书。</div>'
+          const seedRows = groups.map((g) => {
+            const lines = (Array.isArray(g.texts) ? g.texts : []).slice(0, 3)
+              .map((t) => '<div class="cc-t-row log"><span class="cc-t-name">'
+                + esc(String(t)) + '</span></div>').join('')
+            return lines ? '<div class="cc-t-grow"><b>' + esc(String(g.label || g.kind))
+              + '</b></div>' + lines : ''
+          }).join('')
+          bookEl.innerHTML = '<div class="cc-t-wrap">'
+            + '<div class="cc-t-head"><b>' + (bookData.bookCount || books.length) + '</b> 本'
+            + '<span>写到哪，一眼看见</span></div>'
+            + '<div class="cc-t-rows">' + bookRows + '</div>'
+            + (seedRows ? '<div class="cc-t-grow"><b>下一章可以接的</b></div>' + seedRows : '')
+            + '<p class="cc-t-foot">' + esc(String(bookData.how || '现实做底，想象来接。')) + '</p>'
+            + '<p class="cc-t-foot">只读：正文归她自己写，这里只把真写过的事摆在旁边当由头。'
+            + '　·　每 30 秒重读一遍</p>'
+            + '</div>'
+        }
+
+        /**
+         * 做事推送的句子预览：内置池本来就在 mindDefaults 里，只是从没画出来。
+         * 四类事各挑一句途中的、一句做完的——让人一眼看见「到底会冒出什么」，
+         * 而不是只看到一个空的「改句子」输入框。自定义池优先，没写就用内置。
+         */
+        function mindPreviewHtml(mind, defaults) {
+          const def = defaults && typeof defaults === 'object' ? defaults : {}
+          const midDef = def.mid && typeof def.mid === 'object' ? def.mid : {}
+          const doneDef = def.done && typeof def.done === 'object' ? def.done : {}
+          const kinds = [['write', '写代码'], ['cook', '做饭'], ['bili', '刷B站'], ['stroll', '出去逛']]
+          const poolOf = (kind, field, fallback) => {
+            const own = mind && mind.pools && mind.pools[kind] && mind.pools[kind][field]
+            return Array.isArray(own) && own.length ? own : (Array.isArray(fallback) ? fallback : [])
+          }
+          const rows = kinds.map(([kind, label]) => {
+            const mid = poolOf(kind, 'mid', midDef[kind])
+            const done = poolOf(kind, 'done', doneDef[kind])
+            const midLine = mid.length ? esc(mid[0]) : '（没句子）'
+            const doneLine = done.length ? esc(done[0]) : '（没句子）'
+            return '<div><b>' + label + ' · 途中</b> ' + midLine
+              + '<br><b>' + label + ' · 做完</b> ' + doneLine + '</div>'
+          }).join('')
+          return '<details class="cc-push-assoc-prev"><summary>看看会冒出什么</summary>' + rows + '</details>'
         }
 
         async function loadPush(force) {
@@ -2177,7 +2549,17 @@ window.__ModuleLoader__.load({
           if (!pushData) return
           const review = esc(pushData.reviewTime || '23:00')
           const next = pushData.nextReview || {}
-          const nextAt = next.at ? esc(String(next.at).replace('T', ' ').slice(0, 16)) : '—'
+          // next.at 是 UTC 的 ISO 串；直接截前 16 位会把本地 22:00 显示成 14:00。
+          // 后端给了按时区算好的 nextReviewLabel 就直接用；老接口回退到浏览器本地换算。
+          const fmtWhen = (iso, zone) => {
+            if (!iso) return '—'
+            try {
+              const opts = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+              if (zone) opts.timeZone = zone
+              return new Intl.DateTimeFormat('zh-CN', opts).format(new Date(iso)).replace(/\//g, '-')
+            } catch (e) { return String(iso).replace('T', ' ').slice(0, 16) }
+          }
+          const nextAt = next.nextReviewLabel ? esc(next.nextReviewLabel) : esc(fmtWhen(next.at, pushData.timeZone))
           const items = Array.isArray(pushData.items) ? pushData.items : []
           const thoughts = Array.isArray(pushData.thoughts) ? pushData.thoughts : []
           const defaultThoughts = Array.isArray(pushData.defaultThoughts) ? pushData.defaultThoughts : []
@@ -2216,6 +2598,9 @@ window.__ModuleLoader__.load({
           th.innerHTML = '<label>她自己冒出来的念头（一行一句，轮着推送）</label>'
             + '<textarea id="cc-push-thoughts" rows="6" spellcheck="false" placeholder="（……）">'
             + esc(thoughts.join('\n')) + '</textarea>'
+            + '<div class="cc-push-speed"><label>一天最多 <input type="number" id="cc-push-thought-cap" min="0" max="24" value="'
+            + (Number(pushData.thoughtCap) >= 0 ? Number(pushData.thoughtCap) : 4) + '"> 次</label>'
+            + '<span>和「人设 → 主动开口」里那个数是同一个，在哪边改都算。0 = 不主动开口。</span></div>'
             + '<div class="cc-hint">这些是她自己的念头，不是系统腔提醒。别写「刚刚」「窗外」这类具体现场——'
             + '万一和她上一轮做的事对不上就露馅了。清空会自动用内置那几条。</div>'
             + '<button type="button" class="cc-a" id="cc-push-thoughts-reset">用内置念头</button>'
@@ -2229,9 +2614,11 @@ window.__ModuleLoader__.load({
           nth.innerHTML = '<label>静默时段里她自己的念头（夜里那套，一行一句）</label>'
             + '<textarea id="cc-push-night" rows="5" style="min-height:104px" spellcheck="false" placeholder="（……）">'
             + esc(night.join('\n')) + '</textarea>'
+            + '<div class="cc-push-speed"><label>一夜最多 <input type="number" id="cc-push-night-cap" min="0" max="24" value="'
+            + (Number((pushData.caps || {}).night) >= 0 ? Number(pushData.caps.night) : 2) + '"> 次</label>'
+            + '<span>刚躺下和快起床时不发，两次之间至少隔 100 分钟；0 = 夜里不醒。</span></div>'
             + '<div class="cc-hint">作息里那段静默时间不再整段哑着：这一套只说她半夜醒来、做了个梦、翻个身时的那点事。'
-            + '一夜最多两次，刚躺下和快起床时不发。别写钟点（作息一改就对不上），也别写白天的事。'
-            + '清空自动用内置那几条。</div>'
+            + '别写钟点（作息一改就对不上），也别写白天的事。清空自动用内置那几条。</div>'
             + '<button type="button" class="cc-a" id="cc-push-night-reset">用内置夜里那套</button>'
           pushEl.appendChild(nth)
 
@@ -2250,7 +2637,10 @@ window.__ModuleLoader__.load({
             + '<span class="cc-sub">手上还有活时的撑</span>'
             + '<textarea id="cc-push-tired-working" rows="3" style="min-height:84px" spellcheck="false" placeholder="（……）">'
             + esc((Array.isArray(tiredCfg.working) ? tiredCfg.working : []).join('\n')) + '</textarea>'
-            + '<div class="cc-hint">每一段一天只说自己一次（说三遍"我好困"不叫困，叫复读）。'
+            + '<div class="cc-push-speed"><label>每段一天最多 <input type="number" id="cc-push-tired-cap" min="0" max="24" value="'
+            + (Number((pushData.caps || {}).tired) >= 0 ? Number(pushData.caps.tired) : 1) + '"> 次</label>'
+            + '<span>说三遍"我好困"不叫困，叫复读；0 = 关掉疲劳时段。</span></div>'
+            + '<div class="cc-hint">每一段分开算，换段或换天从头来。'
             + '正做着事时用下面那套"撑一下"，这是唯一允许她在忙的时候开口的地方——困本来就长在那件事上。'
             + '时间段清空就是关掉这一路。别写钟点，写"眼皮沉"这种当下的感觉。</div>'
             + '<button type="button" class="cc-a" id="cc-push-tired-reset">用内置那两套</button>'
@@ -2261,15 +2651,20 @@ window.__ModuleLoader__.load({
           md.className = 'cc-push-mind'
           md.innerHTML = '<div class="cc-push-mind-t"><b>做事推送</b> · 她真在做一件事时，途中和做完会冒出的念头</div>'
             + '<div class="cc-push-speed"><label><input type="checkbox" id="cc-push-speed"' + (mind.speedEnabled !== false ? ' checked' : '') + '> <b>做事限速</b></label>'
-            + '<span>开着：写东西、做饭、刷B站、逛一圈都要花真实时间，期间她照常陪你。</span>'
-            + '<span>关掉：这些事立刻做完、不留进行中——重开前怕卡住就先关掉它。</span></div>'
+            + '<span>开着：写东西、做饭、慢写、刷B站、逛一圈、做梦、唱歌、换装、调嗓子、开新棋局，'
+            + '都要花真实时间，一次一件，期间她照常陪你。</span>'
+            + '<span>关掉：这些事立刻做完、不留进行中——重开前怕卡住就先关掉它。'
+            + '看一眼屋子、说话、回忆、看盘落子这类不受影响。</span></div>'
             + '<div class="cc-push-mind-rows">'
             + '<label><input type="checkbox" id="cc-push-mid"' + (mind.midEnabled !== false ? ' checked' : '') + '> 做事途中的体感</label>'
             + '<label><input type="checkbox" id="cc-push-done"' + (mind.doneEnabled !== false ? ' checked' : '') + '> 做完后的小期望</label>'
             + '<label><input type="checkbox" id="cc-push-memory"' + (pushData.memory !== false ? ' checked' : '') + '> 偶尔想起你说过的事</label>'
+            + '<label>一天最多 <input type="number" id="cc-push-memory-cap" min="0" max="24" value="'
+            + (Number((pushData.caps || {}).memory) >= 0 ? Number(pushData.caps.memory) : 1) + '"> 次</label>'
             + '</div>'
             + '<div class="cc-hint">这些是她干活时真实会有的感受和很近的念头，从她自己写下的素材里轮换，不是系统腔。'
-            + '关掉只是不递这两类念头，计时、落盘、做事照旧。「想起你说过的事」一天最多一次；约定和称呼不在这里，一直记着。</div>'
+            + '关掉只是不递这两类念头，计时、落盘、做事照旧。两次「想起你说过的事」之间至少隔 6 小时；约定和称呼不在这里，一直记着。</div>'
+            + mindPreviewHtml(mind, pushData.mindDefaults)
             + '<button type="button" class="cc-push-mind-toggle" id="cc-push-mind-toggle">改句子 ▾</button>'
             + '<div class="cc-push-pools" id="cc-push-pools">'
             + '<div class="cc-hint" style="margin-bottom:10px">每行一句，留空=用内置那批。写好后按「保存」；句子里别带时间、数字或后台词，'
@@ -2289,6 +2684,36 @@ window.__ModuleLoader__.load({
             + '<button type="button" class="cc-a" id="cc-push-pools-reset">全部恢复内置</button>'
             + '</div>'
           pushEl.appendChild(md)
+
+          // 联想层：从本子、规划、小树、笔记里挑真写下的话，换个形状说回去。
+          const assocCfg = pushData.association && typeof pushData.association === 'object' ? pushData.association : {}
+          const assocView = pushData.associationView && typeof pushData.associationView === 'object' ? pushData.associationView : {}
+          const assocPrev = assocView.preview && typeof assocView.preview === 'object' ? assocView.preview : {}
+          const assocDef = assocView.defaults && typeof assocView.defaults === 'object' ? assocView.defaults : {}
+          const assocShapeLabels = assocView.shapeLabels && typeof assocView.shapeLabels === 'object' ? assocView.shapeLabels : {}
+          const srcList = [['diary', '本子和日记'], ['plan', '今天想做的'], ['intent', '她自己许下没做的事'], ['tree', '小树浇水时写的话'], ['bili', 'B站笔记'], ['memory', '真人说过的事']]
+          const shapeList = [['touch', '触景'], ['unfinished', '没做完'], ['contrast', '前后对照'], ['echo', '回响'], ['dream', '梦的残片'], ['turn', '躺着想起'], ['push', '撑一下'], ['rest', '困得搁下']]
+          const onSources = Array.isArray(assocCfg.sources) ? assocCfg.sources : (Array.isArray(assocDef.sources) ? assocDef.sources : [])
+          const onShapes = Array.isArray(assocCfg.shapes) ? assocCfg.shapes : Object.keys(assocShapeLabels)
+          const ab = document.createElement('div')
+          ab.className = 'cc-push-assoc'
+          ab.innerHTML = '<div class="cc-push-mind-t"><b>由此及彼的联想</b> · 从真写下的东西里接一句，不给别的事编话</div>'
+            + '<div class="cc-push-speed"><label><input type="checkbox" id="cc-assoc-enabled"' + (assocCfg.enabled !== false ? ' checked' : '') + '> <b>开着</b></label>'
+            + '<span>关掉就退回原来那批固定念头，其它推送照旧。同一句话有冷却，一天合计有条数上限。</span></div>'
+            + '<div class="cc-push-assoc-nums">'
+            + '<label>一天最多 <input type="number" id="cc-assoc-cap" min="0" max="24" value="' + (Number(assocCfg.maxPerDay) >= 0 ? Number(assocCfg.maxPerDay) : 6) + '"> 句</label>'
+            + '<label>同一句隔 <input type="number" id="cc-assoc-cool" min="0" max="168" value="' + (Number(assocCfg.cooldownHours) >= 0 ? Number(assocCfg.cooldownHours) : 24) + '"> 小时才能再说</label>'
+            + '</div>'
+            + '<div class="cc-sub">从哪几处取素材</div>'
+            + '<div class="cc-push-mind-rows">' + srcList.map(([k, label]) => '<label><input type="checkbox" data-assoc-source="' + k + '"' + (onSources.includes(k) ? ' checked' : '') + '> ' + label + '</label>').join('') + '</div>'
+            + '<div class="cc-sub">用哪几种说法</div>'
+            + '<div class="cc-push-mind-rows">' + shapeList.map(([k, label]) => '<label><input type="checkbox" data-assoc-shape="' + k + '"' + (onShapes.includes(k) ? ' checked' : '') + '> ' + label + '</label>').join('') + '</div>'
+            + '<div class="cc-hint">素材只取已经落盘的原话：本子、规划、小树、B站笔记是本人写下的，用第一人称；「真人说过的事」才是对方说过的，才会带上称呼。称呼跟着人设走，改名这里也跟着变。'
+            + '夜里和疲劳各用各的素材与说法，不会串场。取不到素材就退回固定念头，绝不替你编。</div>'
+            + (Object.keys(assocPrev).length ? '<details class="cc-push-assoc-prev"><summary>看看此刻会冒出什么</summary>'
+              + Object.keys(assocPrev).map((ch) => (assocPrev[ch] ? '<div><b>' + esc(ch) + '</b> ' + esc(assocPrev[ch]) + '</div>' : '')).join('')
+              + '</details>' : '')
+          pushEl.appendChild(ab)
 
           const list = document.createElement('div')
           list.className = 'cc-push-list'
@@ -2334,7 +2759,7 @@ window.__ModuleLoader__.load({
               try {
                 pushData = await api.savePush({
                   reviewTime: pushData.reviewTime, items: pushData.items,
-                  thoughts: pushData.thoughts, nightThoughts: pushData.nightThoughts, tired: pushData.tired, mind: pushData.mind, memory: pushData.memory,
+                  thoughts: pushData.thoughts, nightThoughts: pushData.nightThoughts, tired: pushData.tired, mind: pushData.mind, memory: pushData.memory, caps: pushData.caps, thoughtCap: pushData.thoughtCap, association: pushData.association,
                 })
                 toast('已删掉这条推送')
               } catch (error) {
@@ -2379,6 +2804,20 @@ window.__ModuleLoader__.load({
           if (!pushData) return
           const rt = $('cc-push-reviewtime')
           if (rt) pushData.reviewTime = rt.value.trim()
+          // 四个「一天最多」的框：夜里/疲劳/记忆在这页改，回看归规划页，这里原样带着别冲掉。
+          const capNum = (id, fallback) => {
+            const el = $(id)
+            const n = Number((el || {}).value)
+            return Number.isFinite(n) && n >= 0 ? Math.min(24, Math.trunc(n)) : fallback
+          }
+          const prevCaps = pushData.caps && typeof pushData.caps === 'object' ? pushData.caps : {}
+          pushData.caps = {
+            night: capNum('cc-push-night-cap', prevCaps.night),
+            tired: capNum('cc-push-tired-cap', prevCaps.tired),
+            recap: prevCaps.recap,
+            memory: capNum('cc-push-memory-cap', prevCaps.memory),
+          }
+          if ($('cc-push-thought-cap')) pushData.thoughtCap = capNum('cc-push-thought-cap', pushData.thoughtCap)
           const thEl = $('cc-push-thoughts')
           if (thEl) pushData.thoughts = thEl.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 50)
           const nightEl = $('cc-push-night')
@@ -2416,6 +2855,21 @@ window.__ModuleLoader__.load({
           }
           const memEl = $('cc-push-memory')
           if (memEl) pushData.memory = memEl.checked
+          const assocOn = $('cc-assoc-enabled')
+          const assocCap = $('cc-assoc-cap')
+          const assocCool = $('cc-assoc-cool')
+          if (assocOn || assocCap || assocCool) {
+            const sources = []
+            const shapes = []
+            pushEl.querySelectorAll('[data-assoc-source]').forEach((el) => { if (el.checked) sources.push(el.getAttribute('data-assoc-source')) })
+            pushEl.querySelectorAll('[data-assoc-shape]').forEach((el) => { if (el.checked) shapes.push(el.getAttribute('data-assoc-shape')) })
+            pushData.association = {
+              enabled: assocOn ? assocOn.checked : true,
+              maxPerDay: assocCap ? Number(assocCap.value) : 6,
+              cooldownHours: assocCool ? Number(assocCool.value) : 24,
+              sources, shapes,
+            }
+          }
           pushEl.querySelectorAll('.cc-push-row').forEach((row) => {
             const id = row.getAttribute('data-id')
             const it = pushData.items.find((x) => x.id === id)
@@ -2434,7 +2888,7 @@ window.__ModuleLoader__.load({
           const btn = $('cc-push-save')
           if (btn) { btn.disabled = true; btn.textContent = '存着…' }
           try {
-            pushData = await api.savePush({ reviewTime: pushData.reviewTime, items, thoughts: pushData.thoughts, nightThoughts: pushData.nightThoughts, tired: pushData.tired, mind: pushData.mind, memory: pushData.memory })
+            pushData = await api.savePush({ reviewTime: pushData.reviewTime, items, thoughts: pushData.thoughts, nightThoughts: pushData.nightThoughts, tired: pushData.tired, mind: pushData.mind, memory: pushData.memory, caps: pushData.caps, thoughtCap: pushData.thoughtCap, association: pushData.association })
             renderPush()
             toast('系统推送已保存')
           } catch (error) {
@@ -2613,13 +3067,15 @@ window.__ModuleLoader__.load({
               + '<option value="4"' + (planData.recapHours === 4 ? ' selected' : '') + '>每 4 小时</option>'
               + '<option value="6"' + (planData.recapHours === 6 ? ' selected' : '') + '>每 6 小时</option>'
               + '</select></label>'
+            + '<label class="cc-plan-field"><span>一天最多回看</span><input type="number" id="cc-plan-recap-cap" min="0" max="24" value="'
+              + (Number(planData.recapCap) >= 0 ? Number(planData.recapCap) : 2) + '"> 次</label>'
             + '<label class="cc-plan-field" style="grid-column:1/-1"><span>提醒她的话（写成她自己冒出的念头）</span>'
               + '<input type="text" id="cc-plan-remind" value="' + esc(planData.remind || '')
               + '" maxlength="500" placeholder="例如：今天那几件事，我得动手了"></label>'
             + '</div>'
             + '<label class="cc-plan-on" style="margin-top:12px"><input type="checkbox" id="cc-plan-enabled"'
               + (planData.enabled !== false ? ' checked' : '') + '> 每天提醒</label>'
-            + '<div class="cc-plan-note">头一次到点提醒；之后她要是只嘴上说说没动，隔一阵会用她自己的念头回看那件事（一天最多两次）。'
+            + '<div class="cc-plan-note">头一次到点提醒；之后她要是只嘴上说说没动，隔一阵会用她自己的念头回看那件事（次数在上面定，填 0 就不回看）。'
               + '回看的念头只从上面写的内容里来，不替她编。'
               + (planData.quiet ? '夜里 ' + esc(planData.quiet) + ' 不推，醒了再补。' : '夜里不推，醒了再补。') + '</div>'
           wrap.appendChild(setSec)
@@ -2672,6 +3128,10 @@ window.__ModuleLoader__.load({
             time: (($('cc-plan-time') || {}).value || '').trim(),
             remind: (($('cc-plan-remind') || {}).value || '').trim(),
             recapHours: Number(($('cc-plan-recap') || {}).value || 0),
+            recapCap: (() => {
+              const n = Number(($('cc-plan-recap-cap') || {}).value)
+              return Number.isFinite(n) && n >= 0 ? Math.min(24, Math.trunc(n)) : 2
+            })(),
             enabled: Boolean(($('cc-plan-enabled') || {}).checked),
           }
           const btn = $('cc-plan-save')
@@ -2900,16 +3360,22 @@ window.__ModuleLoader__.load({
             + '<label>一天最多几次 <input type="number" id="cc-ps-perday" min="0" max="24" step="1" value="'
             + (Number(pf.maxPerDay || 4) || 4) + '"></label>'
             + '</div>'
+            + '<div class="cc-ps-live-row">'
+            + '<label>开口窗口 · 最早 <input type="number" id="cc-ps-roll-min" min="1" max="99" step="1" value="'
+            + (Number(pf.rollMinPct) || 10) + '">% 上限</label>'
+            + '<label>最晚 <input type="number" id="cc-ps-roll-max" min="2" max="100" step="1" value="'
+            + (Number(pf.rollMaxPct) || 50) + '">% 上限</label>'
+            + '</div>'
             + '<div class="cc-hint" id="cc-ps-gap-note">'
             + '这是「最多多久不理你」，不是「每隔多久找你」：她会在这段时间内随机挑个时刻来找你，不会卡整点，也不会冷落你超过这个数。'
+            + '下面的窗口决定挑在哪一段——默认 10%~50%，1 小时上限就是 6~30 分钟；忙的时候照样不打扰。'
             + '</div>'
             + '<label class="cc-ps-live-on"><input type="checkbox" id="cc-ps-gap-manual"'
             + (lockedGap ? ' checked' : '') + '> 锁定这个数（拖粘人时不再跟着变）</label>'
             + '<label class="cc-ps-live-on"><input type="checkbox" id="cc-ps-proactive"'
             + (pf.enabled ? ' checked' : '') + '> 让她到点主动开口</label>'
-            + '<label class="cc-ps-live-on"><input type="checkbox" id="cc-ps-bili-share"'
-            + (pf.biliShare !== false ? ' checked' : '') + '> 允许把 B站记下的「想说」也分享给她</label>'
             + '</div>'
+            + '<div class="cc-hint">B站不自动推——刷不刷、刷到什么由她自己定，记下的话只留着日后想起时用。</div>'
             + '<label class="cc-field"><span>口头禅（一行一句）</span>'
             + '<textarea id="cc-ps-phrases" rows="4" spellcheck="false">'
             + esc((persona.catchphrases || []).join('\n')) + '</textarea></label>'
@@ -2933,11 +3399,19 @@ window.__ModuleLoader__.load({
           const manualGap = (personaEl.querySelector('#cc-ps-gap-manual') || {}).checked === true
           const gapIn = Number((personaEl.querySelector('#cc-ps-gap') || {}).value)
           const perDayIn = Number((personaEl.querySelector('#cc-ps-perday') || {}).value)
+          const rollMinIn = Number((personaEl.querySelector('#cc-ps-roll-min') || {}).value)
+          const rollMaxIn = Number((personaEl.querySelector('#cc-ps-roll-max') || {}).value)
           // 安静时段归「作息」页管，这里只保留原值，别把那边设的时间冲掉。
           const quietSpans = (current.proactive && current.proactive.quietHours) || ['23:10-08:00']
           const traitGap = gapFor(t.clinginess != null ? t.clinginess : (current.traits || {}).clinginess)
           // 用户填的数就是上限真相源；没填/填错才回退按粘人算。
           const gapValue = Number.isFinite(gapIn) && gapIn > 0 ? Math.min(72, gapIn) : traitGap
+          // 窗口比例：收在 1~100%，最晚至少比最早晚 1%，否则回退默认。
+          const rollLo = Number.isFinite(rollMinIn) && rollMinIn >= 1 && rollMinIn <= 99
+            ? Math.round(rollMinIn) : 10
+          let rollHi = Number.isFinite(rollMaxIn) && rollMaxIn >= 2 && rollMaxIn <= 100
+            ? Math.round(rollMaxIn) : 50
+          if (rollHi <= rollLo) rollHi = Math.min(100, rollLo + 1)
           return {
             preset: current.preset || 'custom',
             selfRef: current.selfRef,
@@ -2949,7 +3423,9 @@ window.__ModuleLoader__.load({
               maxGapHours: gapValue,
               quietHours: quietSpans,
               maxPerDay: Number.isFinite(perDayIn) && perDayIn >= 0 ? Math.min(24, perDayIn) : 4,
-              biliShare: (personaEl.querySelector('#cc-ps-bili-share') || {}).checked !== false,
+              rollMinPct: rollLo,
+              rollMaxPct: rollHi,
+              // biliShare 已废弃：B站不再自动推，面板不再有这个开关。
             },
             catchphrases: phrases.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 8),
             body,
@@ -3017,7 +3493,8 @@ window.__ModuleLoader__.load({
             savePersonaSoon(0)
             return
           }
-          if (el.id === 'cc-ps-gap' || el.id === 'cc-ps-perday') {
+          if (el.id === 'cc-ps-gap' || el.id === 'cc-ps-perday'
+            || el.id === 'cc-ps-roll-min' || el.id === 'cc-ps-roll-max') {
             if (el.id === 'cc-ps-gap') {
               const clingEl = personaEl.querySelector('input[data-k=clinginess]')
               const gapEl = personaEl.querySelector('#cc-gap')
@@ -3032,7 +3509,6 @@ window.__ModuleLoader__.load({
             if (st) st.textContent = el.checked ? '已开启 · 到点她会自己找你' : '关着 · 她不会主动找你'
             savePersonaSoon(0)
           }
-          if (el.id === 'cc-ps-bili-share') savePersonaSoon(0)
         })
 
         personaEl.addEventListener('click', (event) => {
@@ -3174,8 +3650,8 @@ window.__ModuleLoader__.load({
           })
         }
 
-        function startNew() {
-          if (editing && editing.dirty && !window.confirm('还有没保存的字，丢掉？')) return
+        async function startNew() {
+          if (editing && editing.dirty && !(await askYesNo('还有没保存的字，确定丢掉？'))) return
           askDelete = false
           current = ''
           editing = {
@@ -3623,9 +4099,11 @@ window.__ModuleLoader__.load({
             const opts = stages.map((s) => `<option value="${esc(s)}"${s === x.relation ? ' selected' : ''}>${esc(s)}</option>`).join('')
             return `<div class="cc-m-item${x.active ? ' on' : ''}">
               <div class="cc-m-name">${esc(x.name)}<small>${esc(x.id)}</small></div>
-              <div class="cc-m-rel">${isSelf ? '就是现在这个她' : `关系：${esc(x.relation)}　·　${esc(presetName(x.preset))}`}${x.unread ? `　·　${x.unread} 封没拆的信` : ''}</div>
+              <div class="cc-m-rel">${isSelf ? '就是现在这个她' : `关系：${esc(x.relation)}　·　${esc(presetName(x.preset))}`}</div>
+              ${x.unread ? `<div class="cc-m-unread">✉ ${x.unread} 封没拆的信 · 她下次醒来会看到</div>` : ''}
               <div class="cc-m-btns">
                 ${x.active ? '<span class="cc-m-rel">现在在线</span>' : `<button type="button" data-mact="switch" data-id="${esc(x.id)}">切过去</button>`}
+                <button type="button" data-mact="view" data-id="${esc(x.id)}">看她房间</button>
                 ${isSelf ? '' : `<select class="cc-m-input" data-mrel="${esc(x.id)}" style="width:auto;min-width:84px">${opts}</select>
                 <button type="button" data-mact="rel" data-id="${esc(x.id)}">改关系</button>
                 <button type="button" data-mact="remove" data-id="${esc(x.id)}">移除</button>`}
@@ -3676,14 +4154,61 @@ window.__ModuleLoader__.load({
             if (act === 'preset') { mPreset = id; renderMulti(); return }
             if (act === 'retry') { multiCache = null; await loadMulti(true); return }
             if (act === 'switch') {
-              const word = window.prompt('把「切过去」三个字打进来确认：', '')
+              const word = await askWord('切过去之后要重启 DSH 才会生效。\n把「切过去」三个字打进来确认：', '切过去')
               if (word !== '切过去') return
               await api.multiAction('switch', { id, word })
               toast('切过去了。重启 DSH 后她的提示词也跟着换。')
               multiCache = null; await loadMulti(true); return
             }
+            if (act === 'view') {
+              // 打开她的独立面板页：一个自己的网址，只显示她那份房间，能改她自己的东西。
+              if (id === 'default') {
+                await api.setViewWorld('')
+                toast('回到现在这个她的房间。')
+                setTab('notes'); await load(true)
+                return
+              }
+              const base = api.base() || ''
+              // api.base() 形如 /dsh-chenchen/room-view（可能带 /w/ 前缀），取到 room-view 根。
+              // DSH 里 location.origin 可能是 file:// 或 null，拼绝对地址 iframe 会加载失败
+              // （整块发黑）；用相对路径，让浏览器按当前宿主同源解析，跟面板 API 一样。
+              const rootMatch = /(.*\/dsh-chenchen\/room-view)/u.exec(base)
+              const root = rootMatch ? rootMatch[1] : '/dsh-chenchen/room-view'
+              const rel = root + '/p/' + encodeURIComponent(id)
+              // DSH 的 Electron 宿主会拦 window.open（点了没反应）。改成面板内嵌覆盖层，
+              // z-index 压过遮罩（2147483100），里面 iframe 加载她的独立页。
+              const old = document.getElementById('cc-solo-overlay')
+              if (old && old.remove) old.remove()
+              const ov = document.createElement('div')
+              ov.id = 'cc-solo-overlay'
+              ov.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:#0d1016;display:flex;flex-direction:column'
+              const bar = document.createElement('div')
+              bar.style.cssText = 'height:52px;flex:0 0 52px;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid #26304a;color:#e8eefa;font:14px -apple-system,"Segoe UI","Microsoft YaHei",sans-serif'
+              // 返回按钮放最左边、加大，别被窗口右上角的最小化/最大化/× 挤掉。
+              const backBtn = document.createElement('button')
+              backBtn.type = 'button'; backBtn.textContent = '← 返回'
+              backBtn.style.cssText = 'background:#2b3a5e;color:#fff;border:1px solid #4a6096;border-radius:9px;padding:8px 18px;cursor:pointer;font-size:14px;font-weight:600'
+              const closeSolo = () => { if (ov.remove) ov.remove(); document.removeEventListener('keydown', onSoloKey) }
+              backBtn.addEventListener('click', closeSolo)
+              const onSoloKey = (e) => { if (e && e.key === 'Escape') closeSolo() }
+              document.addEventListener('keydown', onSoloKey)
+              const ttl = document.createElement('b')
+              ttl.textContent = '看她的房间 · 可改这里的本子和人设'
+              const openLink = document.createElement('a')
+              openLink.href = rel; openLink.target = '_blank'; openLink.rel = 'noopener'
+              openLink.textContent = '在新窗口打开'
+              openLink.style.cssText = 'color:#8fb8ff;font-size:12px;text-decoration:none;margin-left:auto'
+              bar.append(backBtn, ttl, openLink)
+              const frame = document.createElement('iframe')
+              frame.src = rel
+              frame.title = '她的房间'
+              frame.style.cssText = 'flex:1;width:100%;border:0;background:#0d1016'
+              ov.append(bar, frame)
+              document.body.appendChild(ov)
+              return
+            }
             if (act === 'remove') {
-              const word = window.prompt('把「移除」两个字打进来确认：', '')
+              const word = await askWord('只是从名单拿掉，她的目录还在。\n把「移除」两个字打进来确认：', '移除')
               if (word !== '移除') return
               await api.multiAction('remove', { id, word })
               toast('从名单拿掉了，她的目录还在。')
@@ -3940,6 +4465,12 @@ window.__ModuleLoader__.load({
           const preset = el.closest('[data-preset]')
           if (preset) {
             wChecked = new Set(SCOPE_PRESETS[preset.getAttribute('data-preset')] || [])
+            // 独立面板只清自己的世界：预设里那些全局项（memory/logs/persona/settings）
+            // 不在妹妹的清点行里，别让预设把它们勾上造成「会清姐姐东西」的错觉。
+            if (SOLO) {
+              const localIds = new Set(worldRows().map((r) => r.id))
+              wChecked = new Set([...wChecked].filter((id) => localIds.has(id)))
+            }
             wConfirm = null
             renderWorld()
             return
@@ -4101,6 +4632,14 @@ window.__ModuleLoader__.load({
           if (!albumData) return
           const photos = albumData.photos || []
           const loose = albumData.loose || []
+          // 「家的样子」是屋子本身、不是她拍的照片：从散图里挑出来，固定在最上面，
+          // 而且不会被点成别的大图顶掉——它一直在那儿。
+          const homeView = loose.find((p) => p.name === '家的样子.png')
+          const home = homeView
+            ? '<div class="cc-a-home"><b>她的家 · 一进门看见的样子</b>'
+              + '<img src="' + esc(homeView.src) + '" alt="家的样子">'
+              + '<span>这是她住的屋子，重开也带不走。</span></div>'
+            : ''
           const hero = albumHero
             ? '<div class="cc-a-hero"><img src="' + esc(albumHero.src) + '" alt="' + esc(albumHero.title) + '">'
               + '<div class="cc-a-hero-m"><b>' + esc(albumHero.title) + '</b>'
@@ -4110,6 +4649,7 @@ window.__ModuleLoader__.load({
           albumEl.innerHTML = '<div class="cc-a-wrap">'
             + '<div class="cc-a-top">她的相册<span>' + Number(albumData.count || 0)
               + ' 张 · 只看不动，照片还在原来的地方</span></div>'
+            + home
             + hero
             + (photos.length
               ? '<div class="cc-a-sec">存下来的（' + photos.length + '）</div><div class="cc-a-grid">'
@@ -4249,10 +4789,20 @@ window.__ModuleLoader__.load({
               + '<button class="cc-b-auth-btn" type="button" data-bili="qr_start">扫码登录</button></div>'
           }
           const msgBlock = biliMsg ? '<div class="cc-b-ctl-note">' + esc(biliMsg) + '</div>' : ''
+          // 2026-12-09：B站不自动推、不后台刷。这个间隔现在管的是「她自己去刷」的冷却，
+          // 面板上一眼能看出这会儿能不能去、上次刷是什么时候。
+          const browse = biliData.browse || {}
+          const browseState = browse.canBrowse
+            ? '这会儿可以去翻一趟'
+            : '刚刷过，再隔 ' + Number(browse.minLeft || 0) + ' 分钟'
+          const browseBlock = '<div class="cc-b-auth" style="margin-top:14px">'
+            + '<div class="cc-b-auth-h"><b>她自己去刷</b><span>' + esc(browseState) + '</span></div>'
+            + '<div class="cc-hint">不自动推，也不后台刷。她想去翻一趟时说一声，刷到什么由她自己挑；记下的话只留着日后想起，不主动开口提。</div>'
+            + '</div>'
           const ctlBlock = '<div class="cc-b-auth" style="margin-top:14px">'
             + '<div class="cc-b-auth-h"><b>刷取与互动</b><span>登录后才允许互动</span></div>'
             + '<div class="cc-b-ctl">'
-            + '<div class="cc-b-ctl-row"><label>多久刷一次</label>'
+            + '<div class="cc-b-ctl-row"><label>隔多久才再刷</label>'
             + '<input type="number" id="cc-b-min" min="5" max="720" step="5" value="' + Number(cfg.scanEveryMin || 30) + '"> 分钟</div>'
             + '<div class="cc-b-ctl-row"><label>一次刷几条</label>'
             + '<input type="number" id="cc-b-num" min="1" max="30" step="1" value="' + Number(cfg.perScan || 5) + '"> 条</div>'
@@ -4308,7 +4858,8 @@ window.__ModuleLoader__.load({
                 + '</div>').join('') + '</div>'
             : ''
           biliEl.innerHTML = '<div class="cc-b-wrap">'
-            + '<div class="cc-b-top">B站<span>她记下的和抽的帧 · 扫码登录后可刷取与互动</span></div>'
+            + '<div class="cc-b-top">B站<span>她记下的和抽的帧 · 刷不刷由她自己定</span></div>'
+            + browseBlock
             + '<div class="cc-b-auth">' + authBlock + '</div>'
             + ctlBlock
             + seenBlock
@@ -4706,7 +5257,7 @@ window.__ModuleLoader__.load({
           }
         })
 
-        /* ---- 人设页：只读两份，一个按钮都没有 ---- */
+        /* ---- 人设页：底稿可改（只写她这间）；名字/推送/面板那份是姐姐共用的，不显示 ---- */
         function idInline(text) {
           return esc(text)
             .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -4749,7 +5300,8 @@ window.__ModuleLoader__.load({
         function idHead(which, title, tag, meta) {
           return '<div class="cc-id-src cc-id-head"><b>' + esc(title) + '</b><i>' + esc(tag) + '</i> · '
             + esc(meta)
-            + (identityEdit ? '' : '<button class="cc-a" type="button" id="cc-id-edit-' + which + '">改</button>')
+            // 独立页：底稿是她自己的，可以改；面板那份这半根本不渲染。
+            + ((identityEdit || (SOLO && which !== 'base')) ? '' : '<button class="cc-a" type="button" id="cc-id-edit-' + which + '">改</button>')
             + '</div>'
         }
 
@@ -4762,37 +5314,44 @@ window.__ModuleLoader__.load({
           parts.push('<div class="cc-a-top">她是谁</div>')
           // 名字：真相源。空=无名。改名一键同步人设两份 / 我是谁.md / 运行时投影。
           const nm = nameData || {}
+          // 独立面板里名字是全局那份（当前在线的她），不显示输入与同步，避免误改到姐姐身上。
           parts.push('<div class="cc-id-name">'
             + '<div class="cc-id-name-txt"><b>' + (nm.hasName ? '她叫「' + esc(nm.name) + '」' : '她还没有名字')
             + '</b><span>' + esc(nm.hint || '') + '</span></div>'
-            + (identityEdit ? '' : '<input id="cc-name-input" type="text" maxlength="24" spellcheck="false"'
+            + ((identityEdit || SOLO) ? '' : '<input id="cc-name-input" type="text" maxlength="24" spellcheck="false"'
               + ' placeholder="起个名字，留空就是无名" value="' + esc(nameDraft) + '">'
-              + '<button class="cc-a pri" type="button" id="cc-name-save"' + (nameBusy ? ' disabled' : '') + '>'
+              + '<button class="cc-a pri" type="button" id="cc-id-name-save"' + (nameBusy ? ' disabled' : '') + '>'
               + (nameBusy ? '存着…' : '一键同步') + '</button>')
             + '</div>')
           const inSync = base.exists && panel.exists && (base.raw || '') === (panel.text || '')
-          parts.push('<div class="cc-id-note">这里是两份「人设」，都不是从聊天里猜的：'
-            + '上面那份是世界根上的 persona.md，dsh-world 每次起会话真正读给她的底稿；'
-            + '下面那份是「性格」页里写的短文本，由这个插件注入、下次会话生效。'
-            + (inSync
-              ? '<br><b>两份现在一致。</b>'
-              : '<br><b>两份现在不一样。</b>点任意一份的「改」，存完就以那份为准同步另一份。')
-            + '改哪份都以那份为准，另一份写同样的文本；两份旧版都会留底。</div>')
-          // 人设推送开关：她记住了就不必每次新会话再塞一遍。
-          const pushed = identityData.promptPush !== false
-          parts.push('<div class="cc-id-push' + (pushed ? '' : ' off') + '">'
-            + '<div class="cc-id-push-txt"><b>' + (pushed ? '正在推给她' : '已经取消推送')
-            + '</b><span>' + (pushed
-              ? '每次新会话都把人设写进她的提示词。她已经记住了，可以关掉。'
-              : '不再往提示词里塞人设，她靠自己记住的维持。想恢复随时点右边。')
-            + '</span></div>'
-            + (identityEdit ? '' : '<button class="cc-a" type="button" id="cc-id-push-toggle">'
-              + (pushed ? '取消推送' : '恢复推送') + '</button>')
-            + '</div>')
+          parts.push('<div class="cc-id-note">' + (SOLO
+            ? '这里是她自己的人设底稿（persona.md），dsh-world 每次起会话真正读给她的那份。可以改，只写她这一间，不会动姐姐的；改完重开会话生效。名字和推送是姐姐那份共用的，这里不给改。'
+            : '这里是两份「人设」，都不是从聊天里猜的：'
+              + '上面那份是世界根上的 persona.md，dsh-world 每次起会话真正读给她的底稿；'
+              + '下面那份是「性格」页里写的短文本，由这个插件注入、下次会话生效。'
+              + (inSync
+                ? '<br><b>两份现在一致。</b>'
+                : '<br><b>两份现在不一样。</b>点任意一份的「改」，存完就以那份为准同步另一份。')
+              + '改哪份都以那份为准，另一份写同样的文本；两份旧版都会留底。') + '</div>')
+          // 人设推送开关是全局设置（当前在线那个她），独立面板里不显示、也不给切。
+          if (!SOLO) {
+            const pushed = identityData.promptPush !== false
+            parts.push('<div class="cc-id-push' + (pushed ? '' : ' off') + '">'
+              + '<div class="cc-id-push-txt"><b>' + (pushed ? '正在推给她' : '已经取消推送')
+              + '</b><span>' + (pushed
+                ? '每次新会话都把人设写进她的提示词。她已经记住了，可以关掉。'
+                : '不再往提示词里塞人设，她靠自己记住的维持。想恢复随时点右边。')
+              + '</span></div>'
+              + (identityEdit ? '' : '<button class="cc-a" type="button" id="cc-id-push-toggle">'
+                + (pushed ? '取消推送' : '恢复推送') + '</button>')
+              + '</div>')
+          }
           if (identityData.empty) {
-            parts.push('<div class="cc-id-empty">两份人设都还没找到。<br>persona.md 和 chenchen.persona.json 都不在。<br>'
-              + '<button class="cc-a pri" type="button" id="cc-id-new-base">写底稿</button> '
-              + '<button class="cc-a" type="button" id="cc-id-new-panel">写面板人设</button></div>')
+            parts.push('<div class="cc-id-empty">' + (SOLO
+              ? '她还没有人设底稿。'
+              : '两份人设都还没找到。<br>persona.md 和 chenchen.persona.json 都不在。<br>'
+                + '<button class="cc-a pri" type="button" id="cc-id-new-base">写底稿</button> '
+                + '<button class="cc-a" type="button" id="cc-id-new-panel">写面板人设</button>') + '</div>')
           }
           if (base.exists || identityEdit === 'base') {
             parts.push(idHead('base', '底稿 · persona.md', '她的底子',
@@ -4802,7 +5361,9 @@ window.__ModuleLoader__.load({
               parts.push('<div class="cc-id-sec"><h3>' + esc(s.title) + '</h3>' + idLines(s.body) + '</div>')
             }
           }
-          if (panel.exists || identityEdit === 'panel') {
+          // 「面板·性格页的人设」存的是全局 chenchen.persona.json（当前在线那个她），
+          // 独立面板里不显示这半，只留她自己的 persona.md 底稿。
+          if (!SOLO && (panel.exists || identityEdit === 'panel')) {
             parts.push(idHead('panel', '面板 · 性格页的人设', '这个插件注入',
               panel.exists
                 ? panel.chars + ' 字' + (panel.preset ? ' · 预设 ' + panel.preset : '')
@@ -4852,7 +5413,9 @@ window.__ModuleLoader__.load({
             identityDraft = ''
             identityTip = ''
             renderIdentity()
-            toast(which === 'base' ? '底稿存好了 · 重启 DSH 生效' : '面板人设存好了 · 下个会话生效')
+            toast(which === 'base'
+              ? (SOLO ? '她的底稿存好了 · 只写她这间，重开会话生效' : '底稿存好了 · 重启 DSH 生效')
+              : '面板人设存好了 · 下个会话生效')
           } catch (error) {
             identityTip = errText(error)
             renderIdentity()
@@ -4871,7 +5434,7 @@ window.__ModuleLoader__.load({
           else if (el.id === 'cc-id-save') commitIdentityEdit()
           else if (el.id === 'cc-id-cancel') cancelIdentityEdit()
           else if (el.id === 'cc-id-push-toggle') toggleIdentityPush()
-          else if (el.id === 'cc-name-save') commitName()
+          else if (el.id === 'cc-id-name-save') commitName()
         })
 
         identityEl.addEventListener('input', (event) => {
@@ -5067,6 +5630,11 @@ window.__ModuleLoader__.load({
           event.stopPropagation()
           setTreeOpen(!treeOpen)
         })
+        if (bookBtn) bookBtn.addEventListener('click', (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          setBookOpen(!bookOpen)
+        })
         $('cc-close').addEventListener('click', () => close())
 
         /* 正文区的按钮是每次重绘出来的，统一在 mainEl 上代理。 */
@@ -5141,6 +5709,15 @@ window.__ModuleLoader__.load({
 
         doc.body.appendChild(btn)
         doc.body.appendChild(mask)
+
+        // 独立面板：没有悬浮入口，进来就把面板展开；标题换成「XX 的世界」。
+        if (SOLO) {
+          btn.style.display = 'none'
+          const title = mask.querySelector('.cc-title b')
+          if (title && SOLO.name) title.textContent = SOLO.name + '的世界'
+          // 身份牌写进 apply 的上下文之外，靠页面自己的脚本带上 x-dsh-panel 头。
+          open()
+        }
 
         return () => {
           doc.removeEventListener('keydown', onKey)

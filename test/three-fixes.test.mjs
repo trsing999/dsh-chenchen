@@ -98,21 +98,24 @@ test('限速工具：说明和回执都讲清是「我慢慢做」，不是故�
   assert.match(prompt, /哥哥这时候找我/, '指向哥哥，不用模糊的「你」')
 })
 
-test('她自己的念头带【我的时间】标记，哥哥的话不带', async () => {
-  // ownThought=true：体感/念头类，要让她认出是自己的，不是哥哥在说话
+test('自己的念头不带【我的时间】，靠 source 认；时间约定文案的标记照原样留', async () => {
+  // ownThought=true：体感/念头类，身份写在 source 上，正文就是她自己那句话——
+  // 不该挂【我的时间】那种机器头，否则就成了「【我的时间】（蒸汽扑到我脸上）」。
   const ownAgent = { status: 'idle', steer(m) { this.got = m } }
   await wakeTest.deliverToAgent({ sessions: {} }, ownAgent, '（我眼睛有点干，揉了一下。）', true)
-  assert.match(ownAgent.got.content[0].text, /^【我的时间】/, '体感念头要带标记，不然会被读成哥哥说的话')
+  assert.equal(ownAgent.got.content[0].text, '（我眼睛有点干，揉了一下。）', '体感念头正文不加标记')
+  assert.equal(ownAgent.got.source.ownThought, true, '身份靠 source 记，记忆层照样认得出')
 
-  // ownThought=false：哥哥从 QQ/面板递的话，不能带上标记
+  // ownThought=false：哥哥从 QQ/面板递的话，也不带标记
   const hisAgent = { status: 'idle', steer(m) { this.got = m } }
   await wakeTest.deliverToAgent({ sessions: {} }, hisAgent, '你到家了吗', false)
   assert.doesNotMatch(hisAgent.got.content[0].text, /【我的时间】/, '哥哥的话不该带标记')
+  assert.equal(hisAgent.got.source.ownThought, undefined)
 
-  // 已带标记的（闹钟/自定义推送）不能被重复加
+  // 闹钟/自定义推送由 life.js 自带标记，递的时候原样保留、不重复加
   const alarmAgent = { status: 'idle', steer(m) { this.got = m } }
-  await wakeTest.deliverToAgent({ sessions: {} }, alarmAgent, '【我的时间】该做晚饭了', true)
-  assert.equal((alarmAgent.got.content[0].text.match(/【我的时间】/g) || []).length, 1, '标记不能重复')
+  await wakeTest.deliverToAgent({ sessions: {} }, alarmAgent, '【我的时间】该做晚饭了', false)
+  assert.equal((alarmAgent.got.content[0].text.match(/【我的时间】/g) || []).length, 1, '时间约定的标记照原样，不能重复')
 })
 
 test('前台窗口标题里的后台痕迹被挡掉，正常软件名照旧', () => {
@@ -147,14 +150,32 @@ test('工具 schema 能挂上：mood / dress_up / toolbox 不再被宿主拒绝'
   }
 })
 
-test('两套心情工具白名单一致：好奇这类档位不会再被 set_mood 拒掉', async () => {
-  // 两套工具都装在 ~/.dsh/profiles/desktop/node_modules 下，按当前 DSH_HOME 找过去。
-  const worldMood = join(saved || '', 'profiles', 'desktop', 'node_modules', 'dsh-world', 'lib', 'mood.js')
-  const realMood = join('C:/Users/YB198/.dsh', 'profiles', 'desktop', 'node_modules', 'dsh-world', 'lib', 'mood.js')
-  const target = existsSync(worldMood) ? worldMood : realMood
-  const { MOODS, parseMood } = await import(pathToFileURL(target).href)
-  assert.deepEqual([...MOODS], MOOD_NAMES, 'mood 与 set_mood 必须认同一份名单')
-  const parsed = parseMood('兴奋 7\n好奇 8\n安心 4\n尾巴有点停不下来')
-  assert.deepEqual(parsed.outside, [], '好奇应该被认成有效档位')
-  assert.equal(parsed.values.get('好奇'), 8)
+test('心情档位只有一份名单，好奇这类不再是「没这一档」', async () => {
+  // 2026-12-09 改：原来这条测试拿 dsh-world/lib/mood.js 的 MOODS 跟 MOOD_NAMES 比对。
+  // world 已经被本插件接管、要从 profile 的 bundle 里摘掉，为它留测试等于给一份要删的
+  // 东西续命。现在只验本插件自己的口径——set_mood 和 mood 读同一份 MOOD_NAMES。
+  assert.ok(Array.isArray(MOOD_NAMES) && MOOD_NAMES.length > 0, 'MOOD_NAMES 要有内容')
+  for (const name of ['开心', '兴奋', '好奇', '期待', '喜欢', '想念', '烦', '难过']) {
+    assert.ok(MOOD_NAMES.includes(name), `${name} 应该是有效档位`)
+  }
+  // 11 档那套旧名单里的每一项，新名单都得认——她已经写进 mood.md 的字不能突然变成没这一档。
+  for (const name of ['开心', '兴奋', '平静', '安心', '烦', '生气', '紧张', '难过', '累', '孤单', '想念']) {
+    assert.ok(MOOD_NAMES.includes(name), `旧档位 ${name} 必须保留，否则她记过的心情会被判成没这一档`)
+  }
+  // set_mood 走的就是这份名单：拿它自己写一遍，不该出现「没这一档」。
+  const spec = toolSpecs(loadConfig({})).find((t) => t.name === 'mood')
+  assert.ok(spec, 'mood 工具在工具柜里')
+  const sample = MOOD_NAMES.slice(0, 3)
+  const tmp = mkdtempSync(join(tmpdir(), 'mood-'))
+  const home = process.env.DSH_HOME
+  try {
+    process.env.DSH_HOME = tmp
+    const r = await spec.execute({ action: 'set', values: Object.fromEntries(sample.map((n) => [n, 5])) })
+    assert.equal(r.ok, true, `名单里的档位不该被拒：${r.text}`)
+    assert.doesNotMatch(String(r.text || ''), /没这一档/)
+  } finally {
+    if (home === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = home
+    rmSync(tmp, { recursive: true, force: true })
+  }
 })

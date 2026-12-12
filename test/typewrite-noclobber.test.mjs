@@ -75,3 +75,27 @@ test('收尾（__commit）不会拿旧稿盖掉磁盘上更新的一版', async 
   const now = onDisk()
   assert.ok(now.includes('后来又写了一整节更长的'), '磁盘上那版更长的字必须留住')
 })
+
+test('CRLF 日记 + LF 账本：worker 写好了就认，不许整段再追加一遍', async () => {
+  // 2026-12-10 18:15：日记在 Windows 上是 CRLF，
+  // 账本里存的是 LF，只比 trimEnd 永远对不上，收尾时整段又写了一遍。
+  const written = '更早的一节。\r\n\r\n第二节。\r\n'
+  writeFileSync(paper, written, 'utf8')
+  const r = await tw().execute({
+    path: paper, content: '第二节。', cps: 50, mode: 'append', __commit: true,
+  })
+  assert.equal(r.ok, true, r.text)
+  assert.equal(onDisk(), written, '磁盘一个字都不能动')
+})
+
+test('append 真没写完时补一笔：别把 CRLF 页混成两种换行', async () => {
+  writeFileSync(paper, '原有的第一段。\r\n', 'utf8')
+  const r = await tw().execute({
+    path: paper, content: '后来补的一段。', cps: 50, mode: 'append', __commit: true,
+  })
+  assert.equal(r.ok, true, r.text)
+  const now = onDisk()
+  assert.ok(now.includes('原有的第一段。'), '前面的字留着')
+  assert.ok(now.includes('后来补的一段。'), '缺的那段补上了')
+  assert.ok(!/(?<!\r)\n/.test(now), '不能出现裸 LF：CRLF 页要保持 CRLF')
+})

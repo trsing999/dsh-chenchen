@@ -57,3 +57,23 @@ test('配置关掉就不推；常驻的约定不受这个开关影响', () => {
   writeFileSync(join(HOME, 'chenchen.push.json'), JSON.stringify(cfg))
   assert.equal(recallDue({}, NOW, TZ, local), null)
 })
+
+test('一天想起来几次读面板额度，填 0 就关', () => {
+  const PUSH = join(HOME, 'chenchen.push.json')
+  writeFileSync(PUSH, JSON.stringify({ memory: true, caps: { memory: 2 } }))
+  writeFileSync(join(HOME, 'chenchen.memory.json'), JSON.stringify({}))
+  seed([fact('a', '喜欢晴天'), fact('b', '讨厌吵闹'), fact('c', '想要一张照片'), fact('d', '爱喝热茶')])
+  // 从早上起算，三次都落在同一天；两次之间至少隔 6 小时。
+  const base = new Date('2026-12-07T06:00:00+08:00')
+  const first = recallDue({}, base, TZ, local)
+  assert.ok(first)
+  markRecall(first.id, base)
+  const later = new Date(base.getTime() + 7 * 3600000)
+  const second = recallDue({}, later, TZ, local)
+  assert.ok(second, '额度 2 次，还能再想起来一次')
+  markRecall(second.id, later)
+  const third = new Date(base.getTime() + 14 * 3600000)
+  assert.equal(recallDue({}, third, TZ, local), null, '2 次已满')
+  writeFileSync(PUSH, JSON.stringify({ memory: true, caps: { memory: 0 } }))
+  assert.equal(recallDue({}, third, TZ, local), null, '0 = 关掉')
+})

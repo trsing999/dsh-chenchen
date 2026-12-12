@@ -15,3 +15,7 @@ tools/__pycache__/
 *.log
 tools/旧局-微信QQ/
 test/.tmp/
+
+# 2026-12-12 上传前：临时目录与本地探针不进库
+test/.tmp-*/
+probe-dream.mjs

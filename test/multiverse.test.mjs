@@ -90,6 +90,19 @@ test('切换世界会换激活项和身体配置，提示词写她是谁', () =>
   assert.equal(prompt.includes('chenchen.body.json'), false)
 })
 
+test('没拆的信提到提示词最前面，单独成句、写明去拆', () => {
+  // 自己造一封，不依赖别的测试留下的状态
+  m.sendLetter('default', 'meimei', '测一封没拆的')
+  const prompt = m.multiversePrompt({ world: 'meimei' })
+  assert.match(prompt, /信箱.*没拆的信/)
+  const boxLine = prompt.split('\n').findIndex((l) => l.includes('没拆的信'))
+  const friendLine = prompt.split('\n').findIndex((l) => l.includes('这附近还住着'))
+  assert.ok(boxLine >= 0 && friendLine >= 0 && boxLine < friendLine, '信箱那行排在邻居介绍之前')
+  // 名单尾巴不再重复说"有 N 封没拆的信"
+  const dup = prompt.split('\n').filter((l) => l.includes('没拆的信'))
+  assert.equal(dup.length, 1, '只在显眼处说一次')
+})
+
 test('移除只从名单拿掉，不删她住过的目录', () => {
   const id = m.loadRegistry({ world: 'default' })[1].id
   const root = join(HOME, 'worlds', id)
@@ -110,6 +123,21 @@ test('五个工具都挂上，描述里不谈后台机制', () => {
       assert.equal(blob.includes(word), false, `${s.name} 露了「${word}」`)
     }
   }
+})
+
+test('跨世界看 builtin 那位不会标成「自己」，没记录时退回陌生', () => {
+  // 妹妹这种 builtin 之外的世界看 default：账本没写，也不能把
+  // default 写死的 relation='自己' 当成预设值回退出去。
+  const made = m.createWorld({ name: '远房她', preset: 'penpal' })
+  assert.equal(made.ok, true)
+  const prompt = m.multiversePrompt({ world: made.id })
+  assert.equal(prompt.includes('算「自己」'), false)
+  // 账本写过的，按账本走（妹妹↔姐姐=亲近）。
+  m.setRelation('default', made.id, '亲近')
+  assert.equal(m.relationOf(made.id, 'default'), '亲近')
+  const prompt2 = m.multiversePrompt({ world: made.id })
+  assert.match(prompt2, /算「亲近」/)
+  assert.equal(prompt2.includes('算「自己」'), false)
 })
 
 test('「朋友」抽屉里的纸条常驻，写清想认识新朋友走愿望', () => {

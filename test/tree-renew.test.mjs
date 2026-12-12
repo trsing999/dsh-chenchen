@@ -45,6 +45,8 @@ function seed({ script = 'raise SystemExit(3)\n' } = {}) {
   writeFileSync(join(room, '窗台', '小树.html'), '<html>上一世的树</html>', 'utf8')
   writeFileSync(join(room, '日记', '一篇.md'), '# 日记\n\n今天想了很多。\n', 'utf8')
   writeFileSync(join(room, '代码', '画.py'), 'print(1)\n', 'utf8')
+  // 2026-12-10：她「家的样子」那张图——屋子本身，不是她做的物件，重开该原地留着。
+  writeFileSync(join(room, '家的样子.png'), 'fake-png-bytes', 'utf8')
 }
 
 const readState = () => JSON.parse(readFileSync(stateFile, 'utf8'))
@@ -89,6 +91,19 @@ test('重开选「本子」+「她的物件」：树留着、账清空、本子�
   assert.equal(existsSync(join(room, '窗台', '小树.html')), false, '旧画撤掉')
   assert.equal(existsSync(join(arch, 'things', 'room', '窗台', '小树.html')), false, '旧画不该进存档')
   assert.equal(r.tree.snapshot, '窗台')
+})
+
+test('「家的样子.png」是屋子本身：重开连物件一起清，它仍留在房间根目录', () => {
+  const homeView = join(room, '家的样子.png')
+  seed()
+  const r = resetWorld(room, { scope: ['things'], mode: 'archive' })
+  assert.equal(r.ok, true, JSON.stringify(r.failed))
+  // 别的东西照搬走
+  assert.equal(existsSync(join(room, '代码', '画.py')), false, '物件照搬')
+  // 但这张图是屋子本身：原地还在、内容没变、也没混进存档
+  assert.equal(existsSync(homeView), true, '家的样子不该被搬走')
+  assert.equal(readFileSync(homeView, 'utf8'), 'fake-png-bytes', '图原样没动')
+  assert.equal(existsSync(join(r.archive, 'things', 'room', '家的样子.png')), false, '也不该进存档')
 })
 
 test('小树.py 能跑起来时，由它自己重画那页（不是手写的）', () => {

@@ -51,14 +51,14 @@ test('聊完就不再冒「想哥哥」：到点了但刚聊过，不说', () =>
   assert.equal(shouldSpeak(p, st, ms('2026-12-07T11:51:00Z')).go, true)
 })
 
-test('聊完会重约下一次，落在 [上限/5, 上限] 之间', () => {
+test('聊完会重约下一次，落在 [上限/10, 上限/2] 之间', () => {
   writeState(state({ lastAt: '2026-12-07T06:00:00Z', todayKey: '2026-12-07', todayCount: 1 }), H)
   const now = new Date('2026-12-07T10:00:00Z')
   assert.equal(markTalked(now, H), true)
   const back = readState(H)
   assert.equal(back.talkedAt.slice(0, 13), '2026-12-07T18') // 本地时区落盘（GMT+8）
   const due = Date.parse(back.nextDueAt) - now.getTime()
-  assert.ok(due >= 24 * 60000 - 1000 && due <= 120 * 60000 + 1000, `重约的间隔 ${due / 60000} 分钟越界`)
+  assert.ok(due >= 12 * 60000 - 1000 && due <= 60 * 60000 + 1000, `重约的间隔 ${due / 60000} 分钟越界`)
   assert.equal(back.todayCount, 1, '他找她不算她主动开口的次数')
   assert.equal(back.lastAt, '2026-12-07T06:00:00Z', '重约下一次不冒充「她上次开口」')
 })

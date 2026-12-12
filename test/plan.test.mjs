@@ -104,6 +104,20 @@ test('回看句里没有时间/后台/机制/文件等她不该知道的词', ()
   assert.ok(!bad.test(r.text), r.text)
 })
 
+test('一天回看几次读面板额度，填 0 就关', () => {
+  const PUSH = join(HOME, 'chenchen.push.json')
+  writeFileSync(PUSH, JSON.stringify({ caps: { recap: 1 } }))
+  setup({ text: '- 理书架\n- 写日记', recapHours: 4 })
+  markPlanFired({}, now, '', fmt)
+  markFirstFiredAt(now)
+  const at4 = new Date(now.getTime() + 4 * 3600_000)
+  assert.ok(recapDue({}, at4, '', fmt), '额度 1 次，第一次放行')
+  assert.equal(markRecapFired({}, at4, '', fmt), true)
+  assert.equal(recapDue({}, new Date(at4.getTime() + 4 * 3600_000), '', fmt), null, '1 次已满')
+  writeFileSync(PUSH, JSON.stringify({ caps: { recap: 0 } }))
+  assert.equal(recapDue({}, at4, '', fmt), null, '0 = 不回看')
+})
+
 test.after(() => {
   try { rmSync(HOME, { recursive: true, force: true }) } catch { /* ignore */ }
 })

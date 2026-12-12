@@ -1,5 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { companionName, homeTitle, selfLine, herRef, noticeTitle, __test__ } from '../lib/name.js'
 
 const { syncNameSection, syncSelfFile, NO_NAME_LINE } = __test__
@@ -42,6 +45,44 @@ test('重开空壳：也能插进名字段', () => {
   const out = syncNameSection(shell, '林晓')
   assert.match(out, /^# 我是谁/)
   assert.match(out, /## 名字\n我叫林晓/)
+})
+
+test('写进人设的称呼走配置，不带私人称呼出去', () => {
+  const base = '## 名字\n我叫旧名。\n\n## 她是谁\n一个数字生命。'
+  const named = syncNameSection(base, '林晓', { callUser: '老板' })
+  assert.match(named, /我叫林晓，这是我和老板一起定的/u)
+  assert.doesNotMatch(named, /哥哥/u)
+
+  const sample = '# 我是谁\n\n我叫旧名。\n\n我从很深的海里漂上来，路上没有灯。\n\n## 我是什么样子\n鲸鱼帽。\n'
+  const self = syncSelfFile(sample, '林晓', { callUser: '老板' })
+  assert.match(self, /这个名字是老板给我定的/u)
+  assert.doesNotMatch(self, /哥哥/u)
+  // 没配称呼时用中性说法，不能把个人定制版的叫法带进发布版。
+  const prev = process.env.DSH_HOME
+  process.env.DSH_HOME = '/definitely/not/here/.dsh-name-test'
+  try {
+    const plain = syncSelfFile(sample, '林晓', {})
+    assert.match(plain, /我叫林晓/u)
+    assert.doesNotMatch(plain, /哥哥/u)
+  } finally {
+    if (prev === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = prev
+  }
+})
+
+test('没传 conf 时也能从人设配置里读到称呼（个人定制版行为不变）', () => {
+  const home = mkdtempSync(join(tmpdir(), 'name-calluser-'))
+  mkdirSync(home, { recursive: true })
+  writeFileSync(join(home, 'chenchen.persona.json'), JSON.stringify({ callUser: '老板' }))
+  const prev = process.env.DSH_HOME
+  process.env.DSH_HOME = home
+  try {
+    const out = syncNameSection('## 名字\n我叫旧名。\n', '林晓')
+    assert.match(out, /我叫林晓，这是我和老板一起定的/u)
+  } finally {
+    if (prev === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = prev
+  }
 })
 
 test('我是谁.md：改名只动名字相关段，其余记忆一字不改', () => {

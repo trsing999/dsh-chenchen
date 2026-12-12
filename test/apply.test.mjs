@@ -115,15 +115,17 @@ test('agent 建出来时把工具挂到它自己的 ctx 上', () => {
   const agent = fakeAgent()
   for (const handler of handlers.get('agent/created')) handler({ agent })
 
-  // 挂到 agent 上的是「整套减去被关掉的那几个」（touched / lesson / paper）；
+  // 挂到 agent 上的是「整套减去工具柜里停掉的那几个」；
   // 2026-12-08 起 typewrite 放出来了——她得有真会一笔一笔慢慢写的工具，
   // 否则只会走宿主原生 write 一瞬间塞完，真人速度落不了地。
-  // 所以不比对总数，比对：非空、全部来自整套、明确停掉的没来、她要用的确实在。
+  // 2026-12-09 起 touched / lesson 也放出来（之前硬裁剪，她说没有这两个工具）。
+  // 所以不比对总数，比对：非空、全部来自整套、停掉的没来、她要用的确实在。
   // QQ 现在是双向通道，恢复挂载；plan_next 归规划栏目，不在此处。
   const names = agent.tools.map((tool) => tool.name)
   assert.ok(names.length > 0, '一个都没挂上')
   for (const name of names) assert.ok(EXPECTED.includes(name), `${name} 不在整套里`)
-  assert.ok(!names.includes('touched') && !names.includes('lesson') && !names.includes('paper'), '裁剪的小工具不该再挂')
+  assert.ok(!names.includes('paper'), 'paper 工具已删，不该再挂')
+  assert.ok(names.includes('touched') && names.includes('lesson'), 'touched / lesson 该挂上')
   assert.ok(names.includes('typewrite'), '慢写工具 typewrite 该挂上')
   assert.ok(names.includes('room_read') && names.includes('window'), '读房间和窗外要留着')
   assert.equal(typeof agent.tools[0].execute, 'function')
